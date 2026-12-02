@@ -30,7 +30,11 @@ const AI_COVER_SLUGS = new Set([
   'ono', 'tri-tovarisha',
   'garri-potter-i-filosofskij-kamen', 'psihologiya-vliyaniya', 'graf-monte-kristo',
   'anna-karenina', '451-gradus-po-farengejtu', 'hobbit-ili-tuda-i-obratno',
-  'malenkij-princ', 'zelyonaya-milya', 'cvety-dlya-eldzhernona', 'drakula'
+  'malenkij-princ', 'zelyonaya-milya', 'cvety-dlya-eldzhernona', 'drakula',
+  'lev-koldunya-i-platyanoj-shkaf', 'master-samuraj-o-zhizni-i-smerti',
+  'metro-2033', 'puti-vo-sne', 'igry-v-kotorye-igrayut-lyudi',
+  'dumaj-medlenno-reshaj-bystro', 'devushka-s-tatuirovkoj-drakona',
+  'sobaka-baskervilej', 'ubijstvo-v-vostochnom-ekspresse'
 ]);
 
 function coverFileFor(title, genre) {

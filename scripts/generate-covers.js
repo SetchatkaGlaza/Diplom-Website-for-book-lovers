@@ -74,58 +74,103 @@ function buildCover(book, index) {
 
   const titleLines = wrapTitle(book.title);
   const startY = 430;
-  const lineHeight = 64;
+  const lineHeight = 58;
   const titleSize = titleLines.some((l) => l.length > 10) ? 56 : 68;
 
-  // Орнаментальные кольца
-  const rings = Array.from({ length: 5 }, (_, i) => {
-    const r = 90 + i * 55 + Math.round(rnd(i) * 30);
-    const opacity = 0.05 + (i % 3) * 0.03;
-    return `<circle cx="${520 + Math.round(rnd(i + 7) * 60)}" cy="${150 + Math.round(rnd(i + 2) * 80)}" r="${r}" fill="none" stroke="${accent}" stroke-opacity="${opacity.toFixed(2)}" stroke-width="1.5"/>`;
+  // === Дизайн v2: «стекло» в стиле сайта ===
+  const W = 600;
+  const H = 900;
+
+  // Мягкие кольца-орбиты вокруг точки свечения
+  const glowX = 430 + Math.round(rnd(3) * 80);
+  const glowY = 210 + Math.round(rnd(5) * 60);
+  const rings = Array.from({ length: 6 }, (_, i) => {
+    const r = 70 + i * 52 + Math.round(rnd(i) * 26);
+    const op = (0.16 - i * 0.02).toFixed(2);
+    return `<circle cx="${glowX}" cy="${glowY}" r="${r}" fill="none" stroke="${accent}" stroke-opacity="${op}" stroke-width="1.4"/>`;
   }).join('\n    ');
 
-  // Сетка точек
-  const dots = Array.from({ length: 40 }, (_, i) => {
-    const x = 40 + (i % 8) * 62 + Math.round(rnd(i) * 14);
-    const y = 660 + Math.floor(i / 8) * 46;
-    return `<circle cx="${x}" cy="${y}" r="${1.4 + rnd(i + 11) * 1.6}" fill="${accent}" fill-opacity="0.22"/>`;
+  // Рассыпанные «звёзды»-точки
+  const dots = Array.from({ length: 46 }, (_, i) => {
+    const x = 36 + (i % 9) * 62 + Math.round(rnd(i) * 18);
+    const y = 700 + Math.floor(i / 9) * 44 + Math.round(rnd(i + 4) * 18);
+    const r = (1.1 + rnd(i + 11) * 1.7).toFixed(1);
+    return `<circle cx="${x}" cy="${y}" r="${r}" fill="#ffffff" fill-opacity="0.16"/>`;
   }).join('\n    ');
+
+  // Диагональный луч света
+  const beam = `<polygon points="${300 + Math.round(rnd(9) * 120)},0 ${W},0 ${W},${240 + Math.round(rnd(2) * 90)} ${140 + Math.round(rnd(6) * 60)},0" fill="#ffffff" fill-opacity="0.05"/>`;
 
   const titleText = titleLines
-    .map((line, i) => `<tspan x="60" dy="${i === 0 ? 0 : lineHeight}">${escapeXml(line)}</tspan>`)
+    .map((line, i) => `<tspan x="64" dy="${i === 0 ? 0 : lineHeight}">${escapeXml(line)}</tspan>`)
     .join('\n      ');
+  const titleY = startY + titleSize; // baseline первой строки
+
+  const genreY = 268;
+  const chipW = 40 + book.genre.length * 15.5;
+  const authorY = startY + titleLines.length * lineHeight + 62;
 
   const svg = `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="600" height="900" viewBox="0 0 600 900" role="img" aria-label="${escapeXml(book.title)}">
+<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeXml(book.title)}">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="${from}"/>
-      <stop offset="1" stop-color="${to}"/>
+      <stop offset="0.55" stop-color="${to}"/>
+      <stop offset="1" stop-color="${from}"/>
     </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="${accent}" stop-opacity="0.5"/>
+      <stop offset="0.55" stop-color="${accent}" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="${accent}" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="vignette" cx="0.5" cy="0.42" r="0.85">
+      <stop offset="0.62" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.42"/>
+    </radialGradient>
     <linearGradient id="band" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="${accent}" stop-opacity="0.9"/>
-      <stop offset="1" stop-color="${accent}" stop-opacity="0.25"/>
+      <stop offset="0" stop-color="${accent}"/>
+      <stop offset="1" stop-color="${accent}" stop-opacity="0.15"/>
+    </linearGradient>
+    <linearGradient id="spine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#000000" stop-opacity="0.42"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"/>
     </linearGradient>
   </defs>
-  <rect width="600" height="900" fill="url(#bg)"/>
-  <g>
-    ${rings}
-  </g>
-  <rect x="0" y="0" width="600" height="900" fill="url(#bg)" opacity="0.25"/>
-  <g>
-    ${dots}
-  </g>
-  <text x="500" y="620" font-family="Georgia, 'Times New Roman', serif" font-size="380" font-weight="bold" fill="${accent}" fill-opacity="0.10" text-anchor="end">${escapeXml(book.title[0] || 'К')}</text>
-  <rect x="60" y="330" width="120" height="6" rx="3" fill="url(#band)"/>
-  <text x="60" y="300" font-family="Arial, sans-serif" font-size="22" letter-spacing="6" fill="${accent}" fill-opacity="0.85">${escapeXml(book.genre.toUpperCase())}</text>
-  <text font-family="Georgia, 'Times New Roman', serif" font-weight="bold" font-size="${titleSize}" fill="${text}">
+
+  <rect width="${W}" height="${H}" fill="url(#bg)"/>
+  <circle cx="${glowX}" cy="${glowY}" r="300" fill="url(#glow)"/>
+  <g>${rings}</g>
+  ${beam}
+  <g>${dots}</g>
+
+  <text x="${W - 46}" y="640" font-family="Georgia, 'Times New Roman', serif" font-size="360" font-weight="bold" fill="${accent}" fill-opacity="0.13" text-anchor="end">${escapeXml(book.title[0] || 'К')}</text>
+
+  <!-- жанровый чип в стиле сайта -->
+  <rect x="60" y="${genreY - 30}" width="${Math.round(chipW)}" height="42" rx="21" fill="${accent}" fill-opacity="0.16"/>
+  <rect x="60" y="${genreY - 30}" width="${Math.round(chipW)}" height="42" rx="21" fill="none" stroke="${accent}" stroke-opacity="0.55" stroke-width="1.5"/>
+  <text x="80" y="${genreY}" font-family="Arial, sans-serif" font-size="19" font-weight="bold" letter-spacing="3.5" fill="${accent}">${escapeXml(book.genre.toUpperCase())}</text>
+
+  <rect x="64" y="${genreY + 44}" width="120" height="5" rx="2.5" fill="url(#band)"/>
+
+  <!-- название -->
+  <text x="64" y="${titleY}" font-family="Georgia, 'Times New Roman', serif" font-weight="bold" font-size="${titleSize}" fill="${text}">
     ${titleText}
   </text>
-  <text x="60" y="${startY + titleLines.length * lineHeight + 60}" font-family="Arial, sans-serif" font-size="26" letter-spacing="3" fill="${accent}">${escapeXml(book.author.toUpperCase())}</text>
-  ${book.year ? `<text x="60" y="${startY + titleLines.length * lineHeight + 106}" font-family="Arial, sans-serif" font-size="20" fill="${text}" fill-opacity="0.45">${book.year}</text>` : ''}
-  <rect x="0" y="872" width="600" height="28" fill="${accent}" fill-opacity="0.28"/>
-  <rect x="0" y="0" width="14" height="900" fill="#000" fill-opacity="0.35"/>
-  <rect x="14" y="0" width="4" height="900" fill="#fff" fill-opacity="0.06"/>
+
+  <!-- автор + год -->
+  <line x1="64" y1="${authorY - 40}" x2="${W - 64}" y2="${authorY - 40}" stroke="#ffffff" stroke-opacity="0.14" stroke-width="1"/>
+  <text x="64" y="${authorY}" font-family="Arial, sans-serif" font-size="25" font-weight="bold" letter-spacing="3" fill="#ffffff" fill-opacity="0.92">${escapeXml(book.author.toUpperCase())}</text>
+  ${book.year ? `<text x="64" y="${authorY + 44}" font-family="Arial, sans-serif" font-size="20" letter-spacing="2" fill="${text}" fill-opacity="0.5">${book.year}</text>` : ''}
+
+  <!-- виньетка и «стеклянная» рамка -->
+  <rect width="${W}" height="${H}" fill="url(#vignette)"/>
+  <rect x="10" y="10" width="${W - 20}" height="${H - 20}" rx="26" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="2"/>
+  <rect x="16" y="16" width="${W - 32}" height="${H - 32}" rx="21" fill="none" stroke="#ffffff" stroke-opacity="0.06" stroke-width="1"/>
+
+  <!-- корешок -->
+  <rect x="0" y="0" width="14" height="${H}" fill="url(#spine)"/>
+  <rect x="14" y="0" width="3" height="${H}" fill="#ffffff" fill-opacity="0.1"/>
+  <rect x="0" y="${H - 26}" width="${W}" height="26" fill="${accent}" fill-opacity="0.22"/>
 </svg>`;
 
   return { fileName, svg };
