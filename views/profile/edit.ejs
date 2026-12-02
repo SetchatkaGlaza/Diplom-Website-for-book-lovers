@@ -77,7 +77,17 @@
             ><%= bio ? bio : (user.bio || '') %></textarea>
             <small>Максимум 500 символов</small>
           </div>
-          
+
+          <div class="form-group privacy-toggle-group">
+            <label class="privacy-toggle">
+              <input type="checkbox" name="profile_public" <%= (user.profile_public === undefined ? true : user.profile_public) ? 'checked' : '' %>>
+              <span class="privacy-toggle-text">
+                <strong>Открытый профиль</strong>
+                <small>Публичная страница с полкой, рецензиями и статистикой. Если выключить — страницу увидите только вы и администрация.</small>
+              </span>
+            </label>
+          </div>
+
           <button type="submit" class="btn btn-primary">
             <i class="fas fa-save"></i> Сохранить изменения
           </button>

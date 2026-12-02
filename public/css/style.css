@@ -4864,3 +4864,10 @@ body.theme-dark .footer { background: rgba(9, 5, 24, 0.78); }
 
 /* Активная точка для чатов */
 .bottom-nav a[data-nav="messages"].active { color: #fff; background: linear-gradient(135deg, rgba(99,102,241,0.55), rgba(139,92,246,0.5)); }
+
+/* Приватность профиля: тумблер «Открытый профиль» */
+.privacy-toggle-group { margin-top: 1.25rem; padding: 1rem 1.1rem; border: 1px dashed rgba(255,255,255,0.25); border-radius: 14px; background: rgba(255,255,255,0.04); }
+.privacy-toggle { display: flex; gap: 0.75rem; align-items: flex-start; cursor: pointer; }
+.privacy-toggle input[type="checkbox"] { width: 20px; height: 20px; margin-top: 2px; accent-color: #8b5cf6; cursor: pointer; flex-shrink: 0; }
+.privacy-toggle-text strong { display: block; margin-bottom: 0.25rem; }
+.privacy-toggle-text small { color: rgba(255,255,255,0.65); line-height: 1.45; display: block; }
