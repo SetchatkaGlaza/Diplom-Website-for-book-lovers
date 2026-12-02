@@ -8,6 +8,7 @@ const rateLimit = require('express-rate-limit');
 
 const { DataTypes } = require('sequelize');
 const sequelize = require('./config/database');
+const { Book } = require('./models');
 const homeController = require('./controllers/homeController');
 const authRoutes = require('./routes/auth');
 const bookRoutes = require('./routes/books');
@@ -22,6 +23,10 @@ const adminForumRoutes = require('./routes/adminForum');
 const globalData = require('./middlewares/globalData');
 const messageRoutes = require('./routes/messages');
 const clubRoutes = require('./routes/clubs');
+const authorRoutes = require('./routes/authors');
+const collectionRoutes = require('./routes/collections');
+const achievementRoutes = require('./routes/achievements');
+const supportRoutes = require('./routes/support');
 const errorHandler = require('./middlewares/errorHandler');
 const { csrfProtection } = require('./middlewares/csrf');
 const securityHeaders = require('./middlewares/securityHeaders');
@@ -85,6 +90,15 @@ const loginLimiter = rateLimit({
 });
 
 app.use(flash());
+
+// Сообщение после удаления аккаунта (сессия уже уничтожена — flash через флаг в URL)
+app.use((req, res, next) => {
+  if (req.query && req.query.deleted === '1') {
+    req.flash('success', 'Аккаунт и связанные с ним данные удалены. До встречи!');
+    return res.redirect('/');
+  }
+  next();
+});
 app.use((req, res, next) => {
   res.locals.success_msg = req.flash('success');
   res.locals.error_msg = req.flash('error');
@@ -111,6 +125,10 @@ app.use('/notifications', notificationRoutes);
 app.use('/forum', forumRoutes);
 app.use('/messages', messageRoutes);
 app.use('/clubs', clubRoutes);
+app.use('/authors', authorRoutes);
+app.use('/collections', collectionRoutes);
+app.use('/achievements', achievementRoutes);
+app.use('/support', supportRoutes);
 app.use('/admin/forum', adminForumRoutes);
 app.use('/', pageRoutes);
 
@@ -139,7 +157,9 @@ const ensureCompatibilityColumns = async () => {
     { table: 'UserBooks', attribute: 'pages_read', definition: { type: DataTypes.INTEGER, allowNull: true } },
     { table: 'UserBooks', attribute: 'user_rating', definition: { type: DataTypes.INTEGER, allowNull: true } },
     { table: 'UserBooks', attribute: 'note', definition: { type: DataTypes.TEXT, allowNull: true } },
-    { table: 'forum_topics', attribute: 'book_id', definition: { type: DataTypes.INTEGER, allowNull: true } }
+    { table: 'forum_topics', attribute: 'book_id', definition: { type: DataTypes.INTEGER, allowNull: true } },
+    { table: 'Users', attribute: 'privacy_agreed_at', definition: { type: DataTypes.DATE, allowNull: true } },
+    { table: 'Books', attribute: 'author_id', definition: { type: DataTypes.INTEGER, allowNull: true } }
   ];
 
   for (const { table, attribute, definition } of checks) {
@@ -363,6 +383,105 @@ const ensureClubsTables = async () => {
   }
 };
 
+const ensureAuthorsTables = async () => {
+  const queryInterface = sequelize.getQueryInterface();
+  const allTablesRaw = await queryInterface.showAllTables();
+  const allTables = allTablesRaw.map((table) => (typeof table === 'string' ? table : table.tableName));
+
+  if (!allTables.includes('authors')) {
+    await queryInterface.createTable('authors', {
+      id: { type: DataTypes.INTEGER, allowNull: false, autoIncrement: true, primaryKey: true },
+      name: { type: DataTypes.STRING(100), allowNull: false, unique: true },
+      slug: { type: DataTypes.STRING(120), allowNull: false, unique: true },
+      bio: { type: DataTypes.TEXT, allowNull: true },
+      createdAt: { type: DataTypes.DATE, allowNull: false, defaultValue: sequelize.literal('CURRENT_TIMESTAMP') },
+      updatedAt: { type: DataTypes.DATE, allowNull: false, defaultValue: sequelize.literal('CURRENT_TIMESTAMP') }
+    });
+    console.warn('Создана отсутствующая таблица authors для совместимости схемы.');
+  }
+
+  // Бэкфилл: связываем книги со строкой-автором (Books.author → authors.id)
+  try {
+    const unlinked = await sequelize.query(
+      'SELECT id, author FROM Books WHERE author_id IS NULL AND author IS NOT NULL',
+      { type: sequelize.QueryTypes.SELECT }
+    );
+    if (unlinked.length > 0) {
+      const { linkBookToAuthor } = require('./services/authorLink');
+      for (const row of unlinked) {
+        const book = await Book.findByPk(row.id);
+        if (book) await linkBookToAuthor(book);
+      }
+      console.warn(`Связано с авторами книг: ${unlinked.length} (бэкфилл).`);
+    }
+  } catch (backfillError) {
+    console.warn('Бэкфилл авторов пропущен:', backfillError.message);
+  }
+};
+
+const ensureCollectionsTables = async () => {
+  const queryInterface = sequelize.getQueryInterface();
+  const allTablesRaw = await queryInterface.showAllTables();
+  const allTables = allTablesRaw.map((table) => (typeof table === 'string' ? table : table.tableName));
+
+  const tableDefs = {
+    collections: {
+      id: { type: DataTypes.INTEGER, allowNull: false, autoIncrement: true, primaryKey: true },
+      title: { type: DataTypes.STRING(120), allowNull: false },
+      slug: { type: DataTypes.STRING(140), allowNull: false, unique: true },
+      description: { type: DataTypes.TEXT, allowNull: true },
+      icon: { type: DataTypes.STRING(50), allowNull: true, defaultValue: 'fa-layer-group' },
+      is_published: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+      sort_order: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+      createdAt: { type: DataTypes.DATE, allowNull: false, defaultValue: sequelize.literal('CURRENT_TIMESTAMP') },
+      updatedAt: { type: DataTypes.DATE, allowNull: false, defaultValue: sequelize.literal('CURRENT_TIMESTAMP') }
+    },
+    collection_books: {
+      id: { type: DataTypes.INTEGER, allowNull: false, autoIncrement: true, primaryKey: true },
+      collection_id: { type: DataTypes.INTEGER, allowNull: false, references: { model: 'collections', key: 'id' }, onUpdate: 'CASCADE', onDelete: 'CASCADE' },
+      book_id: { type: DataTypes.INTEGER, allowNull: false, references: { model: 'Books', key: 'id' }, onUpdate: 'CASCADE', onDelete: 'CASCADE' },
+      position: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+      note: { type: DataTypes.STRING(300), allowNull: true },
+      createdAt: { type: DataTypes.DATE, allowNull: false, defaultValue: sequelize.literal('CURRENT_TIMESTAMP') },
+      updatedAt: { type: DataTypes.DATE, allowNull: false, defaultValue: sequelize.literal('CURRENT_TIMESTAMP') }
+    },
+    support_tickets: {
+      id: { type: DataTypes.INTEGER, allowNull: false, autoIncrement: true, primaryKey: true },
+      user_id: { type: DataTypes.INTEGER, allowNull: false, references: { model: 'Users', key: 'id' }, onUpdate: 'CASCADE', onDelete: 'CASCADE' },
+      subject: { type: DataTypes.STRING(150), allowNull: false },
+      message: { type: DataTypes.TEXT, allowNull: false },
+      status: { type: DataTypes.ENUM('pending', 'in_progress', 'resolved', 'rejected'), allowNull: false, defaultValue: 'pending' },
+      admin_reply: { type: DataTypes.TEXT, allowNull: true },
+      resolved_by: { type: DataTypes.INTEGER, allowNull: true, references: { model: 'Users', key: 'id' }, onUpdate: 'CASCADE', onDelete: 'SET NULL' },
+      resolved_at: { type: DataTypes.DATE, allowNull: true },
+      createdAt: { type: DataTypes.DATE, allowNull: false, defaultValue: sequelize.literal('CURRENT_TIMESTAMP') },
+      updatedAt: { type: DataTypes.DATE, allowNull: false, defaultValue: sequelize.literal('CURRENT_TIMESTAMP') }
+    }
+  };
+
+  const indexDefs = [
+    { table: 'collections', fields: ['slug'], unique: true },
+    { table: 'collection_books', fields: ['collection_id', 'book_id'], unique: true },
+    { table: 'support_tickets', fields: ['user_id', 'status'] }
+  ];
+
+  for (const [tableName, attributes] of Object.entries(tableDefs)) {
+    if (!allTables.includes(tableName)) {
+      await queryInterface.createTable(tableName, attributes);
+      console.warn(`Создана отсутствующая таблица ${tableName} для совместимости схемы.`);
+    }
+  }
+
+  for (const { table, fields, unique } of indexDefs) {
+    if (allTables.includes(table)) continue;
+    try {
+      await queryInterface.addIndex(table, fields, unique ? { unique: true } : {});
+    } catch (indexError) {
+      console.warn(`Не удалось создать индекс ${table} [${fields}]:`, indexError.message);
+    }
+  }
+};
+
 const startServer = async () => {
   try {
     await sequelize.authenticate();
@@ -378,12 +497,23 @@ const startServer = async () => {
       await ensureEmailChangeRequestsTable();
       await ensureBookDiscussionsTables();
       await ensureClubsTables();
+      await ensureAuthorsTables();
+      await ensureCollectionsTables();
 
       // Расширяем ENUM статуса полки значением «dropped» (Postgres, без потери данных).
       try {
         await sequelize.query(`ALTER TYPE "enum_UserBooks_status" ADD VALUE IF NOT EXISTS 'dropped';`);
       } catch (enumError) {
         console.warn('Не удалось расширить enum_UserBooks_status (возможно, уже обновлён):', enumError.message);
+      }
+
+      // Расширяем ENUM типов уведомлений (Фазы D–E).
+      for (const value of ['welcome', 'message', 'club', 'club_post', 'club_join_request', 'support_reply']) {
+        try {
+          await sequelize.query(`ALTER TYPE "enum_notifications_type" ADD VALUE IF NOT EXISTS '${value}';`);
+        } catch (enumError) {
+          console.warn(`Не удалось расширить enum_notifications_type значением ${value}:`, enumError.message);
+        }
       }
     }
 

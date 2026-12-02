@@ -1,0 +1,91 @@
+<div class="admin-collection-edit admin-section">
+  <div class="dashboard-header">
+    <div class="header-title">
+      <h1><i class="fas fa-layer-group"></i> <%= collection.title %></h1>
+      <p class="date-today">Публичный адрес: /collections/<%= collection.slug %></p>
+    </div>
+    <a href="/admin/collections" class="btn btn-ghost btn-sm"><i class="fas fa-arrow-left"></i> К списку</a>
+  </div>
+
+  <!-- Настройки подборки -->
+  <div class="glass-card admin-form-card">
+    <h3>Настройки</h3>
+    <form action="/admin/collections/<%= collection.id %>/edit" method="POST">
+      <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+      <div class="form-group">
+        <label for="title">Название</label>
+        <input type="text" id="title" name="title" required minlength="3" maxlength="120" value="<%= collection.title %>">
+      </div>
+      <div class="form-group">
+        <label for="slug">Адрес (slug)</label>
+        <input type="text" id="slug" name="slug" maxlength="130" value="<%= collection.slug %>">
+      </div>
+      <div class="form-group">
+        <label for="description">Описание</label>
+        <textarea id="description" name="description" rows="3" maxlength="2000"><%= collection.description || '' %></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="icon">Иконка</label>
+          <input type="text" id="icon" name="icon" maxlength="50" value="<%= collection.icon || 'fa-layer-group' %>">
+        </div>
+        <div class="form-group">
+          <label for="sort_order">Порядок</label>
+          <input type="number" id="sort_order" name="sort_order" value="<%= collection.sort_order %>">
+        </div>
+        <div class="form-group checkbox-group">
+          <label class="checkbox-label">
+            <input type="checkbox" name="is_published" <%= collection.is_published ? 'checked' : '' %>>
+            <span>Опубликована</span>
+          </label>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-save"></i> Сохранить настройки</button>
+    </form>
+  </div>
+
+  <!-- Добавление книги -->
+  <div class="glass-card admin-form-card">
+    <h3>Добавить книгу</h3>
+    <form action="/admin/collections/<%= collection.id %>/books" method="POST" class="collection-add-book">
+      <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+      <select name="book_id" required>
+        <option value="">— выберите книгу —</option>
+        <% allBooks.forEach(book => { %>
+          <option value="<%= book.id %>"><%= book.title %> — <%= book.author %></option>
+        <% }) %>
+      </select>
+      <input type="text" name="note" maxlength="300" placeholder="Заметка составителя (необязательно)">
+      <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Добавить</button>
+    </form>
+  </div>
+
+  <!-- Книги в подборке -->
+  <div class="glass-card admin-form-card">
+    <h3>Книги (<%= collection.items.length %>)</h3>
+    <% if (collection.items.length === 0) { %>
+      <div class="empty-state">
+        <p>Пока пусто — добавьте книги через форму выше.</p>
+      </div>
+    <% } else { %>
+      <form action="/admin/collections/<%= collection.id %>/positions" method="POST">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+        <div class="admin-collection-books">
+          <% collection.items.forEach(item => { %>
+            <div class="collection-book-row">
+              <label class="position-label">
+                № <input type="number" name="position_<%= item.book.id %>" value="<%= item.position %>" min="0" style="width: 70px;">
+              </label>
+              <span class="collection-book-title">
+                <a href="/books/<%= item.book.id %>"><%= item.book.title %></a> — <%= item.book.author %>
+              </span>
+              <input type="text" name="note_<%= item.book.id %>" maxlength="300" value="<%= item.note || '' %>" placeholder="заметка">
+              <button type="submit" class="btn btn-ghost btn-sm" formaction="/admin/collections/<%= collection.id %>/books/<%= item.book.id %>/delete"><i class="fas fa-trash"></i></button>
+            </div>
+          <% }) %>
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-list-ol"></i> Сохранить порядок</button>
+      </form>
+    <% } %>
+  </div>
+</div>

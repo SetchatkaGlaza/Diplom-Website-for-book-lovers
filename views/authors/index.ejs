@@ -1,0 +1,35 @@
+<div class="authors-page">
+  <div class="catalog-header" data-reveal>
+    <h1><i class="fas fa-feather-pointed"></i> Авторы</h1>
+    <p class="books-count">Писатели из каталога сайта: биография и все их книги на одной странице</p>
+  </div>
+
+  <% if (authors.length === 0) { %>
+    <div class="empty-state" data-reveal>
+      <i class="fas fa-feather fa-3x"></i>
+      <h3>Авторов пока нет</h3>
+      <p>Авторы появляются автоматически, когда в каталог добавляют книги.</p>
+      <a href="/books" class="btn btn-primary"><i class="fas fa-book"></i> Перейти в каталог</a>
+    </div>
+  <% } else { %>
+    <div class="authors-grid">
+      <% authors.forEach(author => { %>
+        <a href="/authors/<%= author.slug %>" class="author-card" data-reveal>
+          <div class="author-card-icon">
+            <i class="fas fa-feather-pointed"></i>
+          </div>
+          <div class="author-card-body">
+            <h3><%= author.name %></h3>
+            <span class="author-books-count"><i class="fas fa-book"></i> <%= author.booksCount %> <%= author.booksCount % 10 === 1 && author.booksCount % 100 !== 1 ? 'книга' : (author.booksCount % 10 >= 2 && author.booksCount % 10 <= 4 && (author.booksCount % 100 < 10 || author.booksCount % 100 >= 20) ? 'книги' : 'книг') %></span>
+            <% if (author.bioPreview) { %>
+              <p class="author-bio-preview"><%= author.bioPreview %></p>
+            <% } else { %>
+              <p class="author-bio-preview muted">Биография пока не заполнена.</p>
+            <% } %>
+          </div>
+          <span class="author-card-arrow"><i class="fas fa-arrow-right"></i></span>
+        </a>
+      <% }) %>
+    </div>
+  <% } %>
+</div>

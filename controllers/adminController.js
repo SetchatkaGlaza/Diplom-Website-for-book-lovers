@@ -1,4 +1,4 @@
-const { User, Book, Genre, Review, UserBook, ForumPost, EmailChangeRequest, sequelize } = require('../models');
+const { User, Book, Genre, Review, UserBook, ForumPost, EmailChangeRequest, UserReport, SupportTicket, Author, Collection, CollectionBook, sequelize } = require('../models');
 const { Op } = require('sequelize');
 const bcrypt = require('bcrypt');
 const path = require('path');
@@ -472,6 +472,14 @@ exports.postAddBook = async (req, res) => {
       isbn: isbnValidation.value || null
     });
     
+    // Связка с авторами (Фаза E)
+    try {
+      const { linkBookToAuthor } = require('../services/authorLink');
+      await linkBookToAuthor(newBook);
+    } catch (authorError) {
+      console.warn('Не удалось связать книгу с автором:', authorError.message);
+    }
+
     req.flash('success', 'Книга успешно добавлена');
     res.redirect('/admin/books');
     
@@ -1337,5 +1345,469 @@ exports.resolveEmailChangeRequest = async (req, res) => {
     console.error('Ошибка обработки запроса на смену email:', error);
     req.flash('error', 'Не удалось обработать запрос');
     res.redirect('/admin/email-change-requests');
+  }
+};
+
+// ===== Фаза E: жалобы на пользователей =====
+exports.getReports = async (req, res) => {
+  try {
+    const statusFilter = ['pending', 'resolved', 'rejected'].includes(req.query.status)
+      ? req.query.status
+      : 'pending';
+
+    const reports = await UserReport.findAll({
+      where: { status: statusFilter },
+      include: [
+        { model: User, as: 'reporter', attributes: ['id', 'name', 'avatar', 'avatar_public_id', 'isBlocked'] },
+        { model: User, as: 'reportedUser', attributes: ['id', 'name', 'avatar', 'avatar_public_id', 'isBlocked', 'role'] }
+      ],
+      order: [['createdAt', 'DESC']],
+      limit: 100
+    });
+
+    const pendingCount = await UserReport.count({ where: { status: 'pending' } });
+
+    res.render('admin/reports', {
+      title: 'Жалобы на пользователей',
+      reports: reports.map((report) => ({
+        ...report.toJSON(),
+        reporter: decorateUserCard(report.reporter),
+        reportedUser: decorateUserCard(report.reportedUser)
+      })),
+      statusFilter,
+      pendingCount
+    });
+  } catch (error) {
+    console.error('Ошибка при загрузке жалоб:', error);
+    req.flash('error', 'Произошла ошибка');
+    res.redirect('/admin');
+  }
+};
+
+function decorateUserCard(user) {
+  if (!user) return null;
+  return {
+    id: user.id,
+    name: user.name,
+    isBlocked: user.isBlocked,
+    role: user.role,
+    avatarUrl: require('../utils/imageUrls').getAvatarUrl(user.avatar, user.avatar_public_id)
+  };
+}
+
+exports.resolveReport = async (req, res) => {
+  try {
+    const reportId = parseInt(req.params.id, 10);
+    const { action, admin_note } = req.body;
+
+    if (!['resolved', 'rejected'].includes(action)) {
+      req.flash('error', 'Некорректное действие');
+      return res.redirect('/admin/reports');
+    }
+
+    const report = await UserReport.findByPk(reportId);
+    if (!report) {
+      req.flash('error', 'Жалоба не найдена');
+      return res.redirect('/admin/reports');
+    }
+
+    await report.update({ status: action, admin_note: admin_note || null });
+
+    await notificationService.create(
+      report.reporter_id,
+      'system',
+      'Жалоба рассмотрена',
+      action === 'resolved'
+        ? 'Ваша жалоба рассмотрена, к нарушителю приняты меры. Спасибо за бдительность!'
+        : 'Ваша жалоба рассмотрена — нарушений не выявлено.',
+      '/messages'
+    );
+
+    req.flash('success', 'Жалоба обработана');
+    res.redirect(`/admin/reports?status=${action}`);
+  } catch (error) {
+    console.error('Ошибка обработки жалобы:', error);
+    req.flash('error', 'Не удалось обработать жалобу');
+    res.redirect('/admin/reports');
+  }
+};
+
+// ===== Фаза E: тикеты поддержки =====
+exports.getSupportTickets = async (req, res) => {
+  try {
+    const statusFilter = ['all', 'pending', 'in_progress', 'resolved', 'rejected'].includes(req.query.status)
+      ? req.query.status
+      : 'all';
+
+    const where = statusFilter === 'all' ? {} : { status: statusFilter };
+    const tickets = await SupportTicket.findAll({
+      where,
+      include: [{ model: User, as: 'user', attributes: ['id', 'name', 'email', 'avatar', 'avatar_public_id'] }],
+      order: [['createdAt', 'DESC']],
+      limit: 100
+    });
+
+    const pendingCount = await SupportTicket.count({ where: { status: 'pending' } });
+
+    res.render('admin/support', {
+      title: 'Поддержка',
+      tickets: tickets.map((ticket) => ({
+        ...ticket.toJSON(),
+        user: decorateUserCard(ticket.user)
+      })),
+      statusFilter,
+      pendingCount
+    });
+  } catch (error) {
+    console.error('Ошибка при загрузке тикетов:', error);
+    req.flash('error', 'Произошла ошибка');
+    res.redirect('/admin');
+  }
+};
+
+exports.resolveSupportTicket = async (req, res) => {
+  try {
+    const ticketId = parseInt(req.params.id, 10);
+    const { status, admin_reply } = req.body;
+
+    if (!['in_progress', 'resolved', 'rejected'].includes(status)) {
+      req.flash('error', 'Некорректный статус');
+      return res.redirect('/admin/support');
+    }
+
+    const ticket = await SupportTicket.findByPk(ticketId);
+    if (!ticket) {
+      req.flash('error', 'Тикет не найден');
+      return res.redirect('/admin/support');
+    }
+
+    await ticket.update({
+      status,
+      admin_reply: admin_reply && admin_reply.trim() ? admin_reply.trim() : ticket.admin_reply,
+      resolved_by: req.session.user.id,
+      resolved_at: status === 'resolved' || status === 'rejected' ? new Date() : null
+    });
+
+    if (status === 'resolved' || status === 'rejected') {
+      await notificationService.create(
+        ticket.user_id,
+        'support_reply',
+        status === 'resolved' ? 'Ответ поддержки' : 'Обращение отклонено',
+        (admin_reply && admin_reply.trim() ? admin_reply.trim() : 'Ваше обращение обработано.') + ' Подробности — на странице поддержки.',
+        '/support'
+      );
+    }
+
+    req.flash('success', 'Тикет обновлён');
+    res.redirect('/admin/support');
+  } catch (error) {
+    console.error('Ошибка обработки тикета:', error);
+    req.flash('error', 'Не удалось обновить тикет');
+    res.redirect('/admin/support');
+  }
+};
+
+// ===== Фаза E: авторы =====
+exports.getAuthorsAdmin = async (req, res) => {
+  try {
+    const authors = await Author.findAll({
+      order: [['name', 'ASC']],
+      include: [{ model: Book, as: 'books', attributes: ['id'] }]
+    });
+
+    res.render('admin/authors', {
+      title: 'Авторы',
+      authors: authors.map((author) => ({
+        id: author.id,
+        name: author.name,
+        slug: author.slug,
+        bio: author.bio,
+        booksCount: (author.books || []).length
+      })),
+      editAuthor: req.query.edit ? authors.find((a) => a.id === parseInt(req.query.edit, 10)) || null : null
+    });
+  } catch (error) {
+    console.error('Ошибка при загрузке авторов (админ):', error);
+    req.flash('error', 'Произошла ошибка');
+    res.redirect('/admin');
+  }
+};
+
+exports.updateAuthor = async (req, res) => {
+  try {
+    const authorId = parseInt(req.params.id, 10);
+    const { name, bio } = req.body;
+
+    const author = await Author.findByPk(authorId);
+    if (!author) {
+      req.flash('error', 'Автор не найден');
+      return res.redirect('/admin/authors');
+    }
+
+    if (!name || name.trim().length < 2 || name.trim().length > 100) {
+      req.flash('error', 'Имя автора: от 2 до 100 символов');
+      return res.redirect(`/admin/authors?edit=${authorId}`);
+    }
+
+    await author.update({ name: name.trim(), bio: bio && bio.trim() ? bio.trim() : null });
+    req.flash('success', 'Автор обновлён');
+    res.redirect('/admin/authors');
+  } catch (error) {
+    console.error('Ошибка обновления автора:', error);
+    req.flash('error', 'Не удалось обновить автора (возможно, имя уже занято)');
+    res.redirect('/admin/authors');
+  }
+};
+
+// ===== Фаза E: подборки =====
+exports.getCollectionsAdmin = async (req, res) => {
+  try {
+    const collections = await Collection.findAll({
+      order: [['sort_order', 'ASC'], ['createdAt', 'DESC']]
+    });
+
+    // Считаем книги подборок отдельно (pg-mem не переваривает joined hasMany с ограниченными атрибутами)
+    const counts = {};
+    for (const collection of collections) {
+      counts[collection.id] = await CollectionBook.count({ where: { collection_id: collection.id } });
+    }
+
+    res.render('admin/collections/index', {
+      title: 'Подборки',
+      collections: collections.map((collection) => ({
+        ...collection.toJSON(),
+        booksCount: counts[collection.id] || 0
+      }))
+    });
+  } catch (error) {
+    console.error('Ошибка при загрузке подборок (админ):', error);
+    req.flash('error', 'Произошла ошибка');
+    res.redirect('/admin');
+  }
+};
+
+exports.getNewCollection = async (req, res) => {
+  res.render('admin/collections/form', {
+    title: 'Новая подборка',
+    collection: null,
+    formData: null
+  });
+};
+
+function slugifyCollection(title) {
+  const slugify = require('slugify');
+  let slug = slugify(title, { lower: true, locale: 'ru', strict: true });
+  if (!slug) slug = 'collection';
+  return slug.slice(0, 130);
+}
+
+exports.postNewCollection = async (req, res) => {
+  try {
+    const { title, slug, description, icon, is_published, sort_order } = req.body;
+
+    if (!title || title.trim().length < 3 || title.trim().length > 120) {
+      req.flash('error', 'Название подборки: от 3 до 120 символов');
+      return res.redirect('/admin/collections/new');
+    }
+
+    const finalSlug = (slug && slug.trim()) || slugifyCollection(title.trim());
+    const exists = await Collection.findOne({ where: { slug: finalSlug } });
+    if (exists) {
+      req.flash('error', 'Подборка с таким адресом уже существует');
+      return res.redirect('/admin/collections/new');
+    }
+
+    const collection = await Collection.create({
+      title: title.trim(),
+      slug: finalSlug,
+      description: description && description.trim() ? description.trim() : null,
+      icon: icon && icon.trim() ? icon.trim() : 'fa-layer-group',
+      is_published: is_published === 'on',
+      sort_order: parseInt(sort_order, 10) || 0
+    });
+
+    req.flash('success', 'Подборка создана — добавьте книги');
+    res.redirect(`/admin/collections/${collection.id}/edit`);
+  } catch (error) {
+    console.error('Ошибка создания подборки:', error);
+    req.flash('error', 'Не удалось создать подборку');
+    res.redirect('/admin/collections/new');
+  }
+};
+
+exports.getEditCollection = async (req, res) => {
+  try {
+    const collection = await Collection.findByPk(parseInt(req.params.id, 10), {
+      include: [{
+        model: CollectionBook,
+        as: 'items',
+        include: [{
+          model: Book,
+          as: 'book',
+          include: [{ model: Author, as: 'authorProfile', attributes: ['id'] }]
+        }]
+      }]
+    });
+
+    if (!collection) {
+      req.flash('error', 'Подборка не найдена');
+      return res.redirect('/admin/collections');
+    }
+
+    const allBooks = await Book.findAll({
+      attributes: ['id', 'title', 'author'],
+      order: [['title', 'ASC']]
+    });
+
+    const items = (collection.items || []).slice().sort((a, b) => a.position - b.position);
+
+    res.render('admin/collections/edit', {
+      title: `Подборка: ${collection.title}`,
+      collection: { ...collection.toJSON(), items },
+      allBooks
+    });
+  } catch (error) {
+    console.error('Ошибка при загрузке подборки (админ):', error);
+    req.flash('error', 'Произошла ошибка');
+    res.redirect('/admin/collections');
+  }
+};
+
+exports.postEditCollection = async (req, res) => {
+  try {
+    const collection = await Collection.findByPk(parseInt(req.params.id, 10));
+    if (!collection) {
+      req.flash('error', 'Подборка не найдена');
+      return res.redirect('/admin/collections');
+    }
+
+    const { title, slug, description, icon, is_published, sort_order } = req.body;
+
+    if (!title || title.trim().length < 3 || title.trim().length > 120) {
+      req.flash('error', 'Название подборки: от 3 до 120 символов');
+      return res.redirect(`/admin/collections/${collection.id}/edit`);
+    }
+
+    const finalSlug = (slug && slug.trim()) || slugifyCollection(title.trim());
+    const slugOwner = await Collection.findOne({ where: { slug: finalSlug } });
+    if (slugOwner && slugOwner.id !== collection.id) {
+      req.flash('error', 'Подборка с таким адресом уже существует');
+      return res.redirect(`/admin/collections/${collection.id}/edit`);
+    }
+
+    await collection.update({
+      title: title.trim(),
+      slug: finalSlug,
+      description: description && description.trim() ? description.trim() : null,
+      icon: icon && icon.trim() ? icon.trim() : 'fa-layer-group',
+      is_published: is_published === 'on',
+      sort_order: parseInt(sort_order, 10) || 0
+    });
+
+    req.flash('success', 'Подборка обновлена');
+    res.redirect(`/admin/collections/${collection.id}/edit`);
+  } catch (error) {
+    console.error('Ошибка обновления подборки:', error);
+    req.flash('error', 'Не удалось обновить подборку');
+    res.redirect('/admin/collections');
+  }
+};
+
+exports.postCollectionAddBook = async (req, res) => {
+  try {
+    const collection = await Collection.findByPk(parseInt(req.params.id, 10));
+    if (!collection) {
+      req.flash('error', 'Подборка не найдена');
+      return res.redirect('/admin/collections');
+    }
+
+    const bookId = parseInt(req.body.book_id, 10);
+    const book = await Book.findByPk(bookId);
+    if (!book) {
+      req.flash('error', 'Книга не найдена');
+      return res.redirect(`/admin/collections/${collection.id}/edit`);
+    }
+
+    const already = await CollectionBook.findOne({ where: { collection_id: collection.id, book_id: bookId } });
+    if (already) {
+      req.flash('error', 'Эта книга уже в подборке');
+      return res.redirect(`/admin/collections/${collection.id}/edit`);
+    }
+
+    const maxPosition = await CollectionBook.max('position', { where: { collection_id: collection.id } });
+    await CollectionBook.create({
+      collection_id: collection.id,
+      book_id: bookId,
+      position: (maxPosition || 0) + 1,
+      note: req.body.note && req.body.note.trim() ? req.body.note.trim() : null
+    });
+
+    req.flash('success', 'Книга добавлена в подборку');
+    res.redirect(`/admin/collections/${collection.id}/edit`);
+  } catch (error) {
+    console.error('Ошибка добавления книги в подборку:', error);
+    req.flash('error', 'Не удалось добавить книгу');
+    res.redirect('/admin/collections');
+  }
+};
+
+exports.postCollectionUpdatePositions = async (req, res) => {
+  try {
+    const collectionId = parseInt(req.params.id, 10);
+    const items = await CollectionBook.findAll({ where: { collection_id: collectionId } });
+
+    for (const item of items) {
+      const raw = req.body[`position_${item.book_id}`];
+      const position = parseInt(raw, 10);
+      if (!Number.isNaN(position) && position !== item.position) {
+        await item.update({ position });
+      }
+      const noteRaw = req.body[`note_${item.book_id}`];
+      if (noteRaw !== undefined && (noteRaw || '') !== (item.note || '')) {
+        await item.update({ note: noteRaw && noteRaw.trim() ? noteRaw.trim() : null });
+      }
+    }
+
+    req.flash('success', 'Порядок обновлён');
+    res.redirect(`/admin/collections/${collectionId}/edit`);
+  } catch (error) {
+    console.error('Ошибка обновления порядка:', error);
+    req.flash('error', 'Не удалось обновить порядок');
+    res.redirect('/admin/collections');
+  }
+};
+
+exports.postCollectionRemoveBook = async (req, res) => {
+  try {
+    const collectionId = parseInt(req.params.id, 10);
+    const bookId = parseInt(req.params.bookId, 10);
+
+    await CollectionBook.destroy({ where: { collection_id: collectionId, book_id: bookId } });
+    req.flash('success', 'Книга убрана из подборки');
+    res.redirect(`/admin/collections/${collectionId}/edit`);
+  } catch (error) {
+    console.error('Ошибка удаления книги из подборки:', error);
+    req.flash('error', 'Не удалось убрать книгу');
+    res.redirect('/admin/collections');
+  }
+};
+
+exports.postDeleteCollection = async (req, res) => {
+  try {
+    const collection = await Collection.findByPk(parseInt(req.params.id, 10));
+    if (!collection) {
+      req.flash('error', 'Подборка не найдена');
+      return res.redirect('/admin/collections');
+    }
+
+    await CollectionBook.destroy({ where: { collection_id: collection.id } });
+    await collection.destroy();
+
+    req.flash('success', 'Подборка удалена');
+    res.redirect('/admin/collections');
+  } catch (error) {
+    console.error('Ошибка удаления подборки:', error);
+    req.flash('error', 'Не удалось удалить подборку');
+    res.redirect('/admin/collections');
   }
 };

@@ -1,0 +1,68 @@
+<div class="support-page">
+  <div class="catalog-header" data-reveal>
+    <h1><i class="fas fa-life-ring"></i> Помощь и поддержка</h1>
+    <p class="books-count">Проблемы с аккаунтом, технические сбои, вопросы модерации — всё сюда</p>
+  </div>
+
+  <% if (typeof errors !== 'undefined' && errors && errors.length > 0) { %>
+    <div class="alert alert-danger" data-reveal>
+      <ul>
+        <% errors.forEach(error => { %><li><%= error.msg %></li><% }) %>
+      </ul>
+    </div>
+  <% } %>
+
+  <div class="support-layout">
+    <section class="support-form-section glass-card" data-reveal>
+      <h3><i class="fas fa-envelope-open-text"></i> Новое обращение</h3>
+      <form action="/support" method="POST" class="support-form">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+        <div class="form-group">
+          <label for="subject">Тема</label>
+          <input type="text" id="subject" name="subject" required minlength="3" maxlength="150"
+                 value="<%= formData && formData.subject ? formData.subject : '' %>"
+                 placeholder="Например: не отображается обложка книги">
+        </div>
+        <div class="form-group">
+          <label for="message">Описание</label>
+          <textarea id="message" name="message" rows="6" required minlength="10" maxlength="3000"
+                    placeholder="Подробно опишите проблему: что делали, что ожидали, что произошло"><%= formData && formData.message ? formData.message : '' %></textarea>
+          <small>От 10 до 3000 символов</small>
+        </div>
+        <button type="submit" class="btn btn-primary"><i class="fas fa-paper-plane"></i> Отправить</button>
+      </form>
+    </section>
+
+    <section class="support-tickets-section" data-reveal>
+      <h3><i class="fas fa-inbox"></i> Мои обращения</h3>
+      <% if (tickets.length === 0) { %>
+        <div class="empty-state">
+          <i class="fas fa-inbox fa-2x"></i>
+          <p>Обращений пока нет. Задайте вопрос — администрация ответит здесь и в уведомлениях.</p>
+        </div>
+      <% } else { %>
+        <div class="support-tickets-list">
+          <% tickets.forEach(ticket => { %>
+            <article class="support-ticket status-<%= ticket.status %>">
+              <div class="support-ticket-head">
+                <h4><%= ticket.subject %></h4>
+                <span class="support-ticket-badge"><%= STATUS_LABELS[ticket.status] || ticket.status %></span>
+              </div>
+              <p class="support-ticket-message"><%= ticket.message %></p>
+              <% if (ticket.admin_reply) { %>
+                <div class="support-ticket-reply">
+                  <strong><i class="fas fa-reply"></i> Ответ администрации</strong>
+                  <p><%= ticket.admin_reply %></p>
+                  <% if (ticket.resolved_at) { %>
+                    <small><%= new Date(ticket.resolved_at).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) %></small>
+                  <% } %>
+                </div>
+              <% } %>
+              <small class="support-ticket-date"><i class="fas fa-clock"></i> Отправлено: <%= new Date(ticket.createdAt).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) %></small>
+            </article>
+          <% }) %>
+        </div>
+      <% } %>
+    </section>
+  </div>
+</div>

@@ -41,6 +41,9 @@ router.post('/edit', requireAuth, profileController.postEditProfile);
 router.post('/avatar', requireAuth, handleAvatarUpload, profileController.uploadAvatar);
 
 router.post('/change-password', requireAuth, profileController.postChangePassword);
+
+// Удаление аккаунта с данными (152-ФЗ)
+router.post('/delete-account', requireAuth, profileController.postDeleteAccount);
 router.get('/email-change', requireAuth, profileController.getEmailChangeForm);
 router.post('/email-change', requireAuth, profileController.postEmailChangeRequest);
 

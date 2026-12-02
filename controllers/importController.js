@@ -309,7 +309,13 @@ exports.importBooks = async (req, res) => {
           genre_id: bookData.genre_id || 'не указан'
         });
         
-        await Book.create(bookData);
+        const createdBook = await Book.create(bookData);
+        try {
+          const { linkBookToAuthor } = require('../services/authorLink');
+          await linkBookToAuthor(createdBook);
+        } catch (authorError) {
+          debugLog(`   Автор не привязан: ${authorError.message}`);
+        }
         
         debugLog(`   Книга успешно создана`);
         stats.success++;

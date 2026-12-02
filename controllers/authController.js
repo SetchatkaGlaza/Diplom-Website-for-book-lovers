@@ -341,7 +341,8 @@ exports.postRegister = async (req, res) => {
       role: 'user',
       avatar: 'default-avatar.png',
       isBlocked: false,
-      email_verified: false
+      email_verified: false,
+      privacy_agreed_at: new Date()
     });
 
     await notificationService.welcomeNewUser(newUser.id, newUser.name);

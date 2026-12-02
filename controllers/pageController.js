@@ -89,3 +89,22 @@ exports.postContact = async (req, res) => {
   }
   res.redirect('/contact');
 };
+
+// ===== Фаза E: правовые страницы (152-ФЗ) =====
+exports.getPrivacy = (req, res) => {
+  res.render('pages/privacy', {
+    title: 'Политика конфиденциальности'
+  });
+};
+
+exports.getTerms = (req, res) => {
+  res.render('pages/terms', {
+    title: 'Пользовательское соглашение'
+  });
+};
+
+exports.getCookies = (req, res) => {
+  res.render('pages/cookies', {
+    title: 'Использование cookies'
+  });
+};

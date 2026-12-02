@@ -110,4 +110,27 @@ router.delete('/reviews/:id', requireAdmin, adminController.deleteReview);
 // ===== СТАТИСТИКА =====
 router.get('/statistics', requireSuperAdmin, adminController.getStatistics);
 
+// ===== ФАЗА E: ЖАЛОБЫ НА ПОЛЬЗОВАТЕЛЕЙ =====
+router.get('/reports', requireAdmin, adminController.getReports);
+router.post('/reports/:id/resolve', requireAdmin, adminController.resolveReport);
+
+// ===== ФАЗА E: ПОДДЕРЖКА =====
+router.get('/support', requireAdmin, adminController.getSupportTickets);
+router.post('/support/:id/resolve', requireAdmin, adminController.resolveSupportTicket);
+
+// ===== ФАЗА E: АВТОРЫ =====
+router.get('/authors', requireSuperAdmin, adminController.getAuthorsAdmin);
+router.post('/authors/:id/update', requireSuperAdmin, adminController.updateAuthor);
+
+// ===== ФАЗА E: ПОДБОРКИ =====
+router.get('/collections', requireSuperAdmin, adminController.getCollectionsAdmin);
+router.get('/collections/new', requireSuperAdmin, adminController.getNewCollection);
+router.post('/collections/new', requireSuperAdmin, adminController.postNewCollection);
+router.get('/collections/:id/edit', requireSuperAdmin, adminController.getEditCollection);
+router.post('/collections/:id/edit', requireSuperAdmin, adminController.postEditCollection);
+router.post('/collections/:id/books', requireSuperAdmin, adminController.postCollectionAddBook);
+router.post('/collections/:id/positions', requireSuperAdmin, adminController.postCollectionUpdatePositions);
+router.post('/collections/:id/books/:bookId/delete', requireSuperAdmin, adminController.postCollectionRemoveBook);
+router.post('/collections/:id/delete', requireSuperAdmin, adminController.postDeleteCollection);
+
 module.exports = router;

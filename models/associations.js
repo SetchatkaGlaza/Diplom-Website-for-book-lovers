@@ -516,3 +516,32 @@ Club.hasMany(ClubMember, {
   foreignKey: 'club_id',
   as: 'joinRequests'
 });
+
+// ===== Фаза E: авторы, подборки, поддержка =====
+const Author = require('./Author');
+const Collection = require('./Collection');
+const CollectionBook = require('./CollectionBook');
+const SupportTicket = require('./SupportTicket');
+
+Author.hasMany(Book, { foreignKey: 'author_id', as: 'books', onDelete: 'SET NULL' });
+Book.belongsTo(Author, { foreignKey: 'author_id', as: 'authorProfile' });
+
+Collection.hasMany(CollectionBook, { foreignKey: 'collection_id', as: 'items', onDelete: 'CASCADE' });
+CollectionBook.belongsTo(Collection, { foreignKey: 'collection_id', as: 'collection' });
+CollectionBook.belongsTo(Book, { foreignKey: 'book_id', as: 'book' });
+Collection.belongsToMany(Book, {
+  through: CollectionBook,
+  foreignKey: 'collection_id',
+  otherKey: 'book_id',
+  as: 'books'
+});
+Book.belongsToMany(Collection, {
+  through: CollectionBook,
+  foreignKey: 'book_id',
+  otherKey: 'collection_id',
+  as: 'collections'
+});
+
+User.hasMany(SupportTicket, { foreignKey: 'user_id', as: 'supportTickets', onDelete: 'CASCADE' });
+SupportTicket.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
+SupportTicket.belongsTo(User, { foreignKey: 'resolved_by', as: 'resolver' });

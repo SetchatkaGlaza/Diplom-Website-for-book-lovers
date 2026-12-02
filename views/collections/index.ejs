@@ -1,0 +1,37 @@
+<div class="collections-page">
+  <div class="catalog-header" data-reveal>
+    <h1><i class="fas fa-layer-group"></i> Подборки</h1>
+    <p class="books-count">Редакционные списки: от «Топ-100 классики» до архива «Книги месяца»</p>
+  </div>
+
+  <% if (collections.length === 0) { %>
+    <div class="empty-state" data-reveal>
+      <i class="fas fa-layer-group fa-3x"></i>
+      <h3>Подборок пока нет</h3>
+      <p>Редакция готовит первые списки — загляните позже.</p>
+      <a href="/books" class="btn btn-primary"><i class="fas fa-book"></i> В каталог</a>
+    </div>
+  <% } else { %>
+    <div class="collections-grid">
+      <% collections.forEach(collection => { %>
+        <a href="/collections/<%= collection.slug %>" class="collection-card glass-card" data-reveal>
+          <div class="collection-card-icon">
+            <i class="fas <%= collection.icon %>"></i>
+          </div>
+          <div class="collection-card-body">
+            <h3><%= collection.title %></h3>
+            <% if (collection.description) { %>
+              <p class="collection-description"><%= collection.description.length > 140 ? collection.description.slice(0, 140) + '…' : collection.description %></p>
+            <% } %>
+            <span class="collection-count"><i class="fas fa-book"></i> <%= collection.booksCount %> книг</span>
+          </div>
+          <div class="collection-covers">
+            <% collection.previewCovers.forEach(book => { %>
+              <img src="<%= book.coverUrl %>" alt="" loading="lazy">
+            <% }) %>
+          </div>
+        </a>
+      <% }) %>
+    </div>
+  <% } %>
+</div>

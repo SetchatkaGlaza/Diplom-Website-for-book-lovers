@@ -74,6 +74,15 @@ const Book = sequelize.define('Book', {
     type: DataTypes.INTEGER,
     defaultValue: 0,         // при создании 0 просмотров
     allowNull: false
+  },
+  // Связка с таблицей авторов (заполняется автоматически по строке author)
+  author_id: {
+    type: DataTypes.INTEGER,
+    allowNull: true,
+    references: {
+      model: 'authors',
+      key: 'id'
+    }
   }
 }, {
   timestamps: true

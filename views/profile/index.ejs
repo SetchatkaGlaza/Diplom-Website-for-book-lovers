@@ -75,6 +75,40 @@
     </div>
   </section>
 
+  <!-- Достижения (витрина) -->
+  <% if (achievementSummary && achievementSummary.earnedCount > 0) { %>
+    <section class="home-section" data-reveal>
+      <div class="section-head">
+        <h2 class="section-title"><i class="fas fa-trophy"></i> Достижения</h2>
+        <a href="/achievements" class="section-link"><i class="fas fa-arrow-right"></i> <%= achievementSummary.earnedCount %> из <%= achievementSummary.totalCount %></a>
+      </div>
+      <div class="profile-achievements glass-card">
+        <% achievementSummary.earned.slice(0, 8).forEach(a => { %>
+          <a href="/achievements" class="profile-achievement tier-<%= a.tier %>" title="<%= a.name %> — <%= a.description %>">
+            <span class="profile-achievement-icon"><i class="fas <%= a.icon %>"></i></span>
+            <span class="profile-achievement-name"><%= a.name %></span>
+          </a>
+        <% }) %>
+        <% if (achievementSummary.earnedCount > 8) { %>
+          <a href="/achievements" class="profile-achievement more" title="Все достижения">
+            <span class="profile-achievement-icon"><i class="fas fa-plus"></i></span>
+            <span class="profile-achievement-name">ещё <%= achievementSummary.earnedCount - 8 %></span>
+          </a>
+        <% } %>
+      </div>
+    </section>
+  <% } else { %>
+    <section class="home-section" data-reveal>
+      <div class="section-head">
+        <h2 class="section-title"><i class="fas fa-trophy"></i> Достижения</h2>
+        <a href="/achievements" class="section-link"><i class="fas fa-arrow-right"></i> начать зарабатывать</a>
+      </div>
+      <div class="profile-achievements glass-card">
+        <p class="muted" style="padding: 0.5rem;"><i class="fas fa-lightbulb"></i> Отметьте первую прочитанную книгу на полке — и бейдж «Первая книга» ваш.</p>
+      </div>
+    </section>
+  <% } %>
+
   <div class="profile-columns">
     <!-- Недавние рецензии -->
     <section class="home-section" data-reveal>

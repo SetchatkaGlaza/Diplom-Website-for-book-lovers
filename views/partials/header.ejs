@@ -14,6 +14,8 @@
       <li><a href="/books" class="nav-link"><i class="fas fa-book"></i> Каталог</a></li>
       <li><a href="/forum" class="nav-link"><i class="fas fa-comments"></i> Форум</a></li>
       <li><a href="/clubs" class="nav-link"><i class="fas fa-users"></i> Клубы</a></li>
+      <li><a href="/authors" class="nav-link"><i class="fas fa-feather-pointed"></i> Авторы</a></li>
+      <li><a href="/collections" class="nav-link"><i class="fas fa-layer-group"></i> Подборки</a></li>
       <li><button type="button" class="theme-toggle nav-link" id="theme-toggle" aria-label="Переключить тему"><i class="fas fa-moon"></i> <span class="theme-label">Тема</span></button></li>
       
       <% if (user) { %>
@@ -54,6 +56,7 @@
             <li><a href="/profile"><i class="fas fa-user"></i> Мой профиль</a></li>
             <li><a href="/profile/books"><i class="fas fa-bookmark"></i> Мои книги</a></li>
             <li><a href="/profile/reviews"><i class="fas fa-star"></i> Мои рецензии</a></li>
+            <li><a href="/achievements"><i class="fas fa-trophy"></i> Достижения</a></li>
             <% if (user.role === 'admin' || user.role === 'moderator') { %>
               <li class="dropdown-divider"></li>
               <li>
@@ -73,6 +76,18 @@
         </li>
         <li class="mobile-only">
           <a href="/clubs" class="nav-link"><i class="fas fa-users"></i> Клубы</a>
+        </li>
+        <li class="mobile-only">
+          <a href="/authors" class="nav-link"><i class="fas fa-feather-pointed"></i> Авторы</a>
+        </li>
+        <li class="mobile-only">
+          <a href="/collections" class="nav-link"><i class="fas fa-layer-group"></i> Подборки</a>
+        </li>
+        <li class="mobile-only">
+          <a href="/achievements" class="nav-link"><i class="fas fa-trophy"></i> Достижения</a>
+        </li>
+        <li class="mobile-only">
+          <a href="/support" class="nav-link"><i class="fas fa-life-ring"></i> Поддержка</a>
         </li>
         <li class="mobile-only">
           <a href="/profile" class="nav-link"><i class="fas fa-user"></i> Мой профиль</a>

@@ -26,7 +26,8 @@ const {
   User, Genre, Book, Review, UserBook,
   ForumCategory, ForumTopic, ForumPost,
   BookDiscussion, DirectMessage, UserBlock,
-  Club, ClubMember, ClubPost
+  Club, ClubMember, ClubPost,
+  Author, Collection, CollectionBook, SupportTicket, UserReport
 } = require('../models');
 const { recalcBookRating } = require('../services/bookStats');
 
@@ -124,7 +125,7 @@ async function seed() {
   const bookByTitle = {};
   let idx = 0;
   for (const data of BOOKS) {
-    bookByTitle[data.title] = await Book.create({
+    const createdBook = await Book.create({
       title: data.title,
       author: data.author,
       genre_id: genreByName[data.genre].id,
@@ -135,8 +136,29 @@ async function seed() {
       cover_image: 'default-book-cover.jpg',
       views_count: 150 + ((idx * 37) % 320)
     });
+    bookByTitle[data.title] = createdBook;
     idx += 1;
   }
+
+  // ===== Авторы (Фаза E): записи + связка book.author_id + биографии =====
+  const AUTHOR_BIOS = {
+    'Михаил Булгаков': 'Русский писатель и врач, автор «Мастера и Маргариты». Родился в Киеве, служил земским врачом в Смоленской губернии, а вечерами работал в театре — этот опыт лёг в основу «Записок юного врача» и театрального романа.',
+    'Лев Толстой': 'Граф, классик мировой литературы, автор «Войны и мира» и «Анны Карениной». В последние годы жизни — проповедник простоты и ненасилия, повлиявший на Ганди.',
+    'Фёдор Достоевский': 'Писатель-психолог, автор «Преступления и наказания» и «Братьев Карамазовых». Пережил каторгу и расстрел на Семёновском плацу — отсюда экзистенциальная глубина его романов.',
+    'Фрэнк Герберт': 'Американский фантаст, создатель вселенной «Дюны». Пять лет работал над романом, изучая пустыни, экологию и политику Ближнего Востока.',
+    'Стивен Кинг': 'Король хоррора, автор более 60 романов. Начинал учителем английского, гонял рукописи в ящик стола, пока жена не выудила «Кэрри».'
+  };
+  for (const data of BOOKS) {
+    let author = await Author.findOne({ where: { name: data.author } });
+    if (!author) {
+      const slugify = require('slugify');
+      let slug = slugify(data.author, { lower: true, locale: 'ru', strict: true }) || 'author';
+      slug = slug.slice(0, 110);
+      author = await Author.create({ name: data.author, slug, bio: AUTHOR_BIOS[data.author] || null });
+    }
+    await Book.update({ author_id: author.id }, { where: { author: data.author } });
+  }
+  console.log('Авторы созданы и связаны с книгами.');
 
   const userByEmail = { 'admin@test.ru': admin, 'mod@test.ru': mod, 'user@test.ru': user, 'user2@test.ru': user2 };
 
@@ -266,7 +288,73 @@ async function seed() {
   await ClubMember.create({ club_id: club2.id, user_id: mod.id, status: 'active' });
   await ClubMember.create({ club_id: club2.id, user_id: user.id, status: 'pending' });
 
-  console.log('Демо-данные готовы: 4 пользователя, 8 жанров, 20 книг, рецензии, полки-память, форум, обсуждения, чаты, клубы.');
+  // ===== Подборки (Фаза E) =====
+  const collectionDefs = [
+    {
+      title: 'Топ-100 классики', slug: 'top-classics', icon: 'fa-crown', sort_order: 10, is_published: true,
+      description: 'Вечная классика, которая не пылится на полке: от русского романа XIX века до модернизма XX. Начните с этих книг, если хотите понимать о чём шумят книжные клубы.',
+      books: ['Война и мир', 'Преступление и наказание', 'Мастер и Маргарита', 'Гордость и предубеждение']
+    },
+    {
+      title: 'Фантастика для зимних вечеров', slug: 'winter-scifi', icon: 'fa-rocket', sort_order: 20, is_published: true,
+      description: 'Плотная космическая опера и мрачные мегаструктуры: идеальный выбор для длинных декабрьских ночей.',
+      books: ['Дюна', 'Игра престолов', 'Оно']
+    },
+    {
+      title: 'Книга месяца: архив', slug: 'book-of-month', icon: 'fa-calendar-days', sort_order: 30, is_published: true,
+      description: 'Все прошлые «Книги месяца» наших клубов — можно всегда догнать и подключиться к обсуждению.',
+      books: ['Дюна', 'Оно', 'Психология влияния']
+    },
+    {
+      title: 'Готовится: новинки декабря', slug: 'december-fresh', icon: 'fa-clock', sort_order: 40, is_published: false,
+      description: 'Черновик подборки — редакция ещё согласовывает состав.',
+      books: []
+    }
+  ];
+  let collectionPosition = 0;
+  for (const def of collectionDefs) {
+    const collection = await Collection.create({
+      title: def.title,
+      slug: def.slug,
+      description: def.description,
+      icon: def.icon,
+      is_published: def.is_published,
+      sort_order: def.sort_order
+    });
+    for (const title of def.books) {
+      const book = bookByTitle[title];
+      if (!book) continue;
+      collectionPosition += 1;
+      await CollectionBook.create({ collection_id: collection.id, book_id: book.id, position: collectionPosition, note: null });
+    }
+  }
+  console.log('Подборки созданы (4 шт, 1 черновик).');
+
+  // ===== Тикет поддержки + жалоба на пользователя =====
+  await SupportTicket.create({
+    user_id: user.id,
+    subject: 'Обложка книги не загружается на телефоне',
+    message: 'Открываю каталог с телефона (Safari, iPhone), у половины книг вместо обложки серый квадрат. На компьютере всё работает. Что можно сделать?',
+    status: 'pending'
+  });
+  await SupportTicket.create({
+    user_id: user2.id,
+    subject: 'Как удалить заметку с полки?',
+    message: 'Отметила книгу как «бросила», написала заметку, теперь хочу её стереть, но не нашла кнопку.',
+    status: 'resolved',
+    admin_reply: 'Откройте карточку книги на полке «Редактировать запись» — поле «Заметка» очищается кнопкой со крестиком, затем сохраните. Если не получится — пришлите скриншот, разберёмся.',
+    resolved_by: admin.id,
+    resolved_at: new Date()
+  });
+  await UserReport.create({
+    reporter_id: user.id,
+    reported_user_id: user2.id,
+    reason: 'Пример жалобы из демо-данных: пользователь рассылает рекламу стороннего сайта в личных сообщениях.',
+    status: 'pending'
+  });
+  console.log('Тикеты поддержки (2) и жалоба (1) созданы.');
+
+  console.log('Демо-данные готовы: 4 пользователя, 8 жанров, 20 книг, рецензии, полки-память, форум, обсуждения, чаты, клубы, авторы, подборки, поддержка.');
   console.log('Тестовые аккаунты (пароль password123):');
   console.log('  admin@test.ru — администратор');
   console.log('  mod@test.ru   — модератор');

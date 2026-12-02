@@ -1,10 +1,16 @@
-const { User, Book, Review, UserBook, Genre, ReviewLike, EmailChangeRequest } = require('../models');
+const {
+  User, Book, Review, UserBook, Genre, ReviewLike, EmailChangeRequest,
+  ForumTopic, ForumPost, ForumPostLike, ForumSubscription, ForumPostModeration,
+  BookDiscussion, BookDiscussionLike, Club, ClubMember, ClubPost,
+  DirectMessage, UserBlock, UserReport, SupportTicket, Notification, PasswordReset, LoginAttempt
+} = require('../models');
 const { Op } = require('sequelize');
 const bcrypt = require('bcrypt');
 const sharp = require('sharp');
 const uploadService = require('../services/uploadService');
 const { validatePersonName, validatePassword, validatePlainText, validateEmail } = require('../utils/validators');
 const { getAvatarUrl, getCoverUrl } = require('../utils/imageUrls');
+const achievementsService = require('../services/achievementsService');
 
 const SALT_ROUNDS = 10;
 const AVATAR_MIN_SIZE = 200;
@@ -140,6 +146,10 @@ exports.getProfile = async (req, res) => {
       avatarUrl: getAvatarUrl(user.avatar, user.avatar_public_id)
     };
 
+    // Витрина достижений (Фаза E)
+    const achievements = await achievementsService.computeForUser(userId);
+    const achievementSummary = achievementsService.summarize(achievements);
+
     res.render('profile/index', {
       title: 'Мой профиль',
       user: userWithAvatarUrl,
@@ -149,7 +159,9 @@ exports.getProfile = async (req, res) => {
       streak,
       topGenres,
       recentReviews: recentReviewsWithUrls,
-      recentBooks: recentBooksWithUrls
+      recentBooks: recentBooksWithUrls,
+      achievementSummary,
+      TIER_LABELS: achievementsService.TIER_LABELS
     });
 
   } catch (error) {
@@ -1061,5 +1073,124 @@ exports.getPublicProfile = async (req, res) => {
     console.error('Ошибка при загрузке публичного профиля:', error);
     req.flash('error', 'Произошла ошибка');
     res.redirect('/');
+  }
+};
+
+// ===== Фаза E: удаление аккаунта с данными (152-ФЗ) =====
+exports.postDeleteAccount = async (req, res) => {
+  const userId = req.session.user.id;
+  const { password } = req.body;
+
+  try {
+    const user = await User.findByPk(userId);
+    if (!user) {
+      req.session.destroy(() => res.redirect('/'));
+      return;
+    }
+
+    const passwordOk = await bcrypt.compare(password || '', user.password_hash);
+    if (!passwordOk) {
+      req.flash('error', 'Неверный пароль — удаление аккаунта отменено');
+      return res.redirect('/profile/edit');
+    }
+
+    // Защита: последний админ не может удалить аккаунт
+    if (user.role === 'admin') {
+      const adminsLeft = await User.count({ where: { role: 'admin' } });
+      if (adminsLeft <= 1) {
+        req.flash('error', 'Нельзя удалить последний аккаунт администратора');
+        return res.redirect('/profile/edit');
+      }
+    }
+
+    // Собираем книги, чьи рейтинги нужно пересчитать после удаления контента
+    const myReviews = await Review.findAll({ where: { user_id: userId }, attributes: ['id', 'book_id'] });
+    const affectedBookIds = [...new Set(myReviews.map((r) => r.book_id))];
+
+    const { sequelize: db } = require('../models');
+
+    await db.transaction(async (transaction) => {
+      const uid = userId;
+
+      // Лайки на моём контенте (чтобы не остались висеть при удалении контента)
+      const myReviewIds = myReviews.map((r) => r.id);
+      if (myReviewIds.length > 0) {
+        await ReviewLike.destroy({ where: { review_id: { [Op.in]: myReviewIds } }, transaction });
+      }
+      const myPostIds = (await ForumPost.findAll({ where: { user_id: uid }, attributes: ['id'], transaction })).map((p) => p.id);
+      if (myPostIds.length > 0) {
+        await ForumPostLike.destroy({ where: { post_id: { [Op.in]: myPostIds } }, transaction });
+      }
+      const myDiscussionIds = (await BookDiscussion.findAll({ where: { user_id: uid }, attributes: ['id'], transaction })).map((d) => d.id);
+      if (myDiscussionIds.length > 0) {
+        await BookDiscussionLike.destroy({ where: { message_id: { [Op.in]: myDiscussionIds } }, transaction });
+      }
+      const myTopicIds = (await ForumTopic.findAll({ where: { user_id: uid }, attributes: ['id'], transaction })).map((tp) => tp.id);
+      if (myTopicIds.length > 0) {
+        await ForumPostModeration.destroy({ where: { topic_id: { [Op.in]: myTopicIds } }, transaction });
+      }
+
+      // Форум: подписки → модерации → посты (мои и в моих темах) → темы
+      await ForumSubscription.destroy({ where: { user_id: uid }, transaction });
+      await ForumPostModeration.destroy({ where: { user_id: uid }, transaction });
+      await ForumPostModeration.destroy({ where: { moderator_id: uid }, transaction });
+      if (myTopicIds.length > 0) {
+        await ForumPost.destroy({ where: { topic_id: { [Op.in]: myTopicIds } }, transaction });
+      }
+      await ForumPost.destroy({ where: { user_id: uid }, transaction });
+      await ForumTopic.update(
+        { last_reply_user_id: null },
+        { where: { last_reply_user_id: uid }, transaction }
+      );
+      await ForumTopic.destroy({ where: { user_id: uid }, transaction });
+
+      // Обсуждения книг
+      await BookDiscussion.destroy({ where: { user_id: uid }, transaction });
+
+      // Клубы: сначала удаляем созданные мной клубы (стена, участники), потом своё членство
+      const ownedClubs = await Club.findAll({ where: { owner_id: uid }, transaction });
+      for (const club of ownedClubs) {
+        await ClubPost.destroy({ where: { club_id: club.id }, transaction });
+        await ClubMember.destroy({ where: { club_id: club.id }, transaction });
+        await club.destroy({ transaction });
+      }
+      await ClubPost.destroy({ where: { user_id: uid }, transaction });
+      await ClubMember.destroy({ where: { user_id: uid }, transaction });
+
+      // Личная переписка, блокировки, жалобы, тикеты
+      await DirectMessage.destroy({ where: { [Op.or]: [{ sender_id: uid }, { recipient_id: uid }] }, transaction });
+      await UserBlock.destroy({ where: { [Op.or]: [{ blocker_id: uid }, { blocked_id: uid }] }, transaction });
+      await UserReport.destroy({ where: { [Op.or]: [{ reporter_id: uid }, { reported_user_id: uid }] }, transaction });
+      await SupportTicket.destroy({ where: { user_id: uid }, transaction });
+
+      // Служебные записи
+      await Notification.destroy({ where: { user_id: uid }, transaction });
+      await EmailChangeRequest.destroy({ where: { user_id: uid }, transaction });
+      await PasswordReset.destroy({ where: { user_id: uid }, transaction });
+      await LoginAttempt.destroy({ where: { user_id: uid }, transaction });
+      await ReviewLike.destroy({ where: { user_id: uid }, transaction });
+      await Review.destroy({ where: { user_id: uid }, transaction });
+      await UserBook.destroy({ where: { user_id: uid }, transaction });
+
+      await user.destroy({ transaction });
+    });
+
+    // Пересчёт рейтингов книг, где были мои рецензии
+    if (affectedBookIds.length > 0) {
+      const { recalcBookRating } = require('../services/bookStats');
+      for (const bookId of affectedBookIds) {
+        try { await recalcBookRating(bookId); } catch (e) { console.warn('recalc after delete:', e.message); }
+      }
+    }
+
+    // ВАЖНО: после session.destroy() flash недоступен (сессия мертва) —
+    // передаём флаг в URL, middleware на '/' покажет сообщение.
+    req.session.destroy(() => {
+      res.redirect('/?deleted=1');
+    });
+  } catch (error) {
+    console.error('Ошибка удаления аккаунта:', error);
+    req.flash('error', 'Не удалось удалить аккаунт. Попробуйте позже или напишите в поддержку.');
+    res.redirect('/profile/edit');
   }
 };

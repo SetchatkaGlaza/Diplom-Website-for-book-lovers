@@ -1,0 +1,42 @@
+<div class="admin-collections admin-section">
+  <div class="dashboard-header">
+    <div class="header-title">
+      <h1><i class="fas fa-layer-group"></i> Подборки</h1>
+      <p class="date-today">Редакционные списки для страницы /collections</p>
+    </div>
+    <div>
+      <a href="/collections" class="btn btn-ghost btn-sm"><i class="fas fa-eye"></i> Публичная страница</a>
+      <a href="/admin/collections/new" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Новая подборка</a>
+    </div>
+  </div>
+
+  <% if (collections.length === 0) { %>
+    <div class="empty-state">
+      <i class="fas fa-layer-group fa-3x"></i>
+      <h3>Подборок пока нет</h3>
+      <p>Создайте первую — например, «Топ-100 классики» или «Книга месяца: архив».</p>
+      <a href="/admin/collections/new" class="btn btn-primary"><i class="fas fa-plus"></i> Создать подборку</a>
+    </div>
+  <% } else { %>
+    <div class="admin-table-wrap admin-collections-list">
+      <% collections.forEach(collection => { %>
+        <div class="collection-admin-card glass-card">
+          <div class="collection-admin-info">
+            <h4><i class="fas <%= collection.icon || 'fa-layer-group' %>"></i> <%= collection.title %></h4>
+            <span class="muted">
+              /collections/<%= collection.slug %> · <%= collection.booksCount %> книг · порядок: <%= collection.sort_order %>
+            </span>
+          </div>
+          <div class="collection-admin-actions">
+            <span class="badge <%= collection.is_published ? 'badge-success' : 'badge-muted' %>"><%= collection.is_published ? 'опубликована' : 'черновик' %></span>
+            <a href="/admin/collections/<%= collection.id %>/edit" class="btn btn-outline btn-sm"><i class="fas fa-pen"></i> Книги и настройки</a>
+            <form action="/admin/collections/<%= collection.id %>/delete" method="POST" class="inline-form" onsubmit="return confirm('Удалить подборку «<%= collection.title %>»?')">
+              <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+              <button type="submit" class="btn btn-ghost btn-sm"><i class="fas fa-trash"></i></button>
+            </form>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+</div>

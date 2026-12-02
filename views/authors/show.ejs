@@ -1,0 +1,39 @@
+<div class="author-page">
+  <div class="catalog-header author-hero" data-reveal>
+    <div class="author-hero-icon">
+      <i class="fas fa-feather-pointed"></i>
+    </div>
+    <div>
+      <h1><%= author.name %></h1>
+      <p class="books-count"><i class="fas fa-book"></i> <%= author.books.length %> книг в каталоге
+        <% const avg = author.books.length ? author.books.reduce((s, b) => s + (b.average_rating || 0), 0) / author.books.length : 0; %>
+        <% if (avg > 0) { %>
+          · средний рейтинг <%= avg.toFixed(1) %>
+        <% } %>
+      </p>
+    </div>
+    <a href="/authors" class="btn btn-ghost btn-sm" style="margin-left: auto;"><i class="fas fa-arrow-left"></i> Все авторы</a>
+  </div>
+
+  <% if (author.bio) { %>
+    <section class="author-bio glass-card" data-reveal>
+      <h3><i class="fas fa-quote-left"></i> О писателе</h3>
+      <p><%= author.bio %></p>
+    </section>
+  <% } %>
+
+  <% if (author.books.length === 0) { %>
+    <div class="empty-state" data-reveal>
+      <i class="fas fa-book fa-3x"></i>
+      <h3>Книг пока нет</h3>
+      <p>Как только книги этого автора появятся в каталоге, они будут собраны здесь.</p>
+    </div>
+  <% } else { %>
+    <h2 class="section-title" data-reveal><i class="fas fa-books"></i> Книги автора</h2>
+    <div class="books-grid">
+      <% author.books.forEach(book => { %>
+        <%- include('../partials/book-card', { book }) %>
+      <% }) %>
+    </div>
+  <% } %>
+</div>

@@ -1,0 +1,51 @@
+<div class="achievements-page">
+  <div class="catalog-header" data-reveal>
+    <h1><i class="fas fa-trophy"></i> Достижения</h1>
+    <p class="books-count">Бейджи за чтение, рецензии и активность в сообществе</p>
+    <% if (typeof user !== 'undefined' && user) { %>
+      <div class="achievements-progress-summary">
+        <i class="fas fa-star"></i> Открыто <strong><%= summary.earnedCount %></strong> из <%= summary.totalCount %>
+      </div>
+    <% } %>
+  </div>
+
+  <% if (summary && summary.earnedCount === 0 && (typeof user !== 'undefined' && user)) { %>
+    <div class="alert alert-info" data-reveal>
+      <i class="fas fa-lightbulb"></i>
+      <span>Отмечайте книги на полке и пишите рецензии — первый бейдж «Первая книга» откроется сразу после отметки прочитанного.</span>
+    </div>
+  <% } %>
+
+  <div class="achievements-grid">
+    <% achievements.forEach(a => { %>
+      <div class="achievement-card tier-<%= a.tier %> <%= a.earned ? 'earned' : 'locked' %>" data-reveal>
+        <div class="achievement-icon">
+          <i class="fas <%= a.icon %>"></i>
+        </div>
+        <div class="achievement-body">
+          <h3><%= a.name %></h3>
+          <p class="achievement-description"><%= a.description %></p>
+          <div class="achievement-progress">
+            <div class="achievement-progress-bar">
+              <div class="achievement-progress-fill" style="width: <%= a.percent %>%;"></div>
+            </div>
+            <span class="achievement-progress-text">
+              <% if (a.earned) { %>
+                <i class="fas fa-check-circle"></i> Получено
+              <% } else { %>
+                <%= a.current %> / <%= a.target %>
+              <% } %>
+            </span>
+          </div>
+        </div>
+        <span class="achievement-tier"><%= TIER_LABELS[a.tier] || a.tier %></span>
+      </div>
+    <% }) %>
+  </div>
+
+  <% if (!(typeof user !== 'undefined' && user)) { %>
+    <div class="empty-state" data-reveal>
+      <p><a href="/auth/login" class="btn btn-primary"><i class="fas fa-arrow-right-to-bracket"></i> Войти, чтобы отслеживать прогресс</a></p>
+    </div>
+  <% } %>
+</div>

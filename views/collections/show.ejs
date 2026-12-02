@@ -1,0 +1,44 @@
+<div class="collection-page">
+  <div class="catalog-header" data-reveal>
+    <div class="collection-page-icon">
+      <i class="fas <%= collection.icon || 'fa-layer-group' %>"></i>
+    </div>
+    <div>
+      <h1><%= collection.title %></h1>
+      <p class="books-count"><i class="fas fa-book"></i> <%= collection.books.length %> книг</p>
+    </div>
+    <a href="/collections" class="btn btn-ghost btn-sm" style="margin-left: auto;"><i class="fas fa-arrow-left"></i> Все подборки</a>
+  </div>
+
+  <% if (collection.description) { %>
+    <section class="collection-about glass-card" data-reveal>
+      <p><%= collection.description %></p>
+    </section>
+  <% } %>
+
+  <% if (collection.books.length === 0) { %>
+    <div class="empty-state" data-reveal>
+      <i class="fas fa-book fa-3x"></i>
+      <h3>Пока пусто</h3>
+      <p>В эту подборку ещё не добавили книги.</p>
+    </div>
+  <% } else { %>
+    <div class="collection-books-list">
+      <% collection.books.forEach((entry, index) => { %>
+        <div class="collection-entry" data-reveal>
+          <span class="collection-position"><%= index + 1 %></span>
+          <div class="collection-entry-cover">
+            <a href="/books/<%= entry.book.id %>"><img src="<%= entry.book.coverUrl %>" alt="«<%= entry.book.title %>»" loading="lazy"></a>
+          </div>
+          <div class="collection-entry-info">
+            <a href="/books/<%= entry.book.id %>" class="collection-entry-title"><%= entry.book.title %></a>
+            <span class="collection-entry-author"><%= entry.book.author %></span>
+            <% if (entry.note) { %>
+              <p class="collection-entry-note"><i class="fas fa-quote-left"></i> <%= entry.note %></p>
+            <% } %>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+</div>

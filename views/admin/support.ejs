@@ -1,0 +1,74 @@
+<div class="admin-support admin-section">
+  <div class="dashboard-header">
+    <div class="header-title">
+      <h1><i class="fas fa-life-ring"></i> Поддержка</h1>
+      <p class="date-today">Тикеты из формы /support — отвечайте, статус обновится у пользователя</p>
+    </div>
+    <a href="/admin" class="btn btn-ghost btn-sm"><i class="fas fa-arrow-left"></i> Дашборд</a>
+  </div>
+
+  <div class="admin-filter-tabs">
+    <a href="/admin/support?status=all" class="filter-tab <%= statusFilter === 'all' ? 'active' : '' %>">Все</a>
+    <a href="/admin/support?status=pending" class="filter-tab <%= statusFilter === 'pending' ? 'active' : '' %>">
+      Новые <% if (statusFilter !== 'pending' && pendingCount > 0) { %><span class="tab-count"><%= pendingCount %></span><% } %>
+    </a>
+    <a href="/admin/support?status=in_progress" class="filter-tab <%= statusFilter === 'in_progress' ? 'active' : '' %>">В работе</a>
+    <a href="/admin/support?status=resolved" class="filter-tab <%= statusFilter === 'resolved' ? 'active' : '' %>">Решено</a>
+    <a href="/admin/support?status=rejected" class="filter-tab <%= statusFilter === 'rejected' ? 'active' : '' %>">Отклонено</a>
+  </div>
+
+  <% if (tickets.length === 0) { %>
+    <div class="empty-state">
+      <i class="fas fa-inbox fa-3x"></i>
+      <h3>Тикетов нет</h3>
+      <p>В этой категории пока пусто.</p>
+    </div>
+  <% } else { %>
+    <div class="admin-table-wrap">
+      <% tickets.forEach(ticket => { %>
+        <article class="support-admin-card glass-card status-<%= ticket.status %>">
+          <div class="support-admin-head">
+            <div>
+              <h4><%= ticket.subject %></h4>
+              <% if (ticket.user) { %>
+                <a href="/profile/<%= ticket.user.id %>" class="report-user-link">
+                  <img src="<%= ticket.user.avatarUrl %>" alt="" class="report-avatar">
+                  <%= ticket.user.name %> <span class="muted">(<%= ticket.user.email %>)</span>
+                </a>
+              <% } else { %>
+                <span class="muted">пользователь удалён</span>
+              <% } %>
+            </div>
+            <div class="support-admin-meta">
+              <span class="badge <%= ticket.status === 'pending' ? 'badge-warning' : (ticket.status === 'resolved' ? 'badge-success' : (ticket.status === 'rejected' ? 'badge-muted' : 'badge-info')) %>">
+                <%= ticket.status === 'pending' ? 'новый' : (ticket.status === 'in_progress' ? 'в работе' : (ticket.status === 'resolved' ? 'решено' : 'отклонено')) %>
+              </span>
+              <small><%= new Date(ticket.createdAt).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) %></small>
+            </div>
+          </div>
+
+          <p class="support-ticket-message"><%= ticket.message %></p>
+
+          <% if (ticket.admin_reply) { %>
+            <div class="support-ticket-reply">
+              <strong><i class="fas fa-reply"></i> Текущий ответ</strong>
+              <p><%= ticket.admin_reply %></p>
+            </div>
+          <% } %>
+
+          <% if (ticket.status !== 'resolved' && ticket.status !== 'rejected') { %>
+            <form action="/admin/support/<%= ticket.id %>/resolve" method="POST" class="support-resolve-form">
+              <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+              <textarea name="admin_reply" rows="2" maxlength="2000" placeholder="Ответ пользователю (попадёт в уведомление и на страницу поддержки)"><%= ticket.admin_reply || '' %></textarea>
+              <div class="support-resolve-actions">
+                <button type="submit" name="status" value="in_progress" class="btn btn-outline btn-sm"><i class="fas fa-hourglass-half"></i> В работу</button>
+                <button type="submit" name="status" value="resolved" class="btn btn-primary btn-sm"><i class="fas fa-check"></i> Решено</button>
+                <button type="submit" name="status" value="rejected" class="btn btn-ghost btn-sm"><i class="fas fa-xmark"></i> Отклонить</button>
+              </div>
+            </form>
+          <% } %>
+        </article>
+      <% }) %>
+    </div>
+  <% } %>
+</div>

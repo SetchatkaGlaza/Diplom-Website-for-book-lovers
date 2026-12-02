@@ -22,9 +22,15 @@ const Notification = sequelize.define('Notification', {
     'review_liked',
     'book_imported',
     'system',
-    'forum_reply',      // <-- добавить
-    'forum_like',       // <-- добавить
-    'forum_moderated'   // <-- добавить
+    'welcome',
+    'forum_reply',
+    'forum_like',
+    'forum_moderated',
+    'message',
+    'club',
+    'club_post',
+    'club_join_request',
+    'support_reply'
   ),
   allowNull: false
 },

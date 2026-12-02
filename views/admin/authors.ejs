@@ -1,0 +1,57 @@
+<div class="admin-authors admin-section">
+  <div class="dashboard-header">
+    <div class="header-title">
+      <h1><i class="fas fa-feather-pointed"></i> Авторы</h1>
+      <p class="date-today">Записи создаются автоматически из книг. Здесь заполняется биография</p>
+    </div>
+    <a href="/admin" class="btn btn-ghost btn-sm"><i class="fas fa-arrow-left"></i> Дашборд</a>
+  </div>
+
+  <% if (authors.length === 0) { %>
+    <div class="empty-state">
+      <i class="fas fa-feather fa-3x"></i>
+      <h3>Авторов пока нет</h3>
+      <p>Добавьте книги в каталог — авторы появятся автоматически.</p>
+    </div>
+  <% } else { %>
+    <div class="admin-table-wrap admin-authors-list">
+      <% authors.forEach(author => { %>
+        <% if (editAuthor && editAuthor.id === author.id) { %>
+          <div class="author-admin-card editing glass-card">
+            <form action="/admin/authors/<%= author.id %>/update" method="POST" class="author-edit-form">
+              <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+              <div class="form-group">
+                <label>Имя автора</label>
+                <input type="text" name="name" value="<%= author.name %>" required maxlength="100">
+              </div>
+              <div class="form-group">
+                <label>Биография</label>
+                <textarea name="bio" rows="4" maxlength="3000" placeholder="Краткая биография писателя..."><%= author.bio || '' %></textarea>
+              </div>
+              <div class="inline-form">
+                <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-save"></i> Сохранить</button>
+                <a href="/admin/authors" class="btn btn-ghost btn-sm">Отмена</a>
+              </div>
+            </form>
+          </div>
+        <% } else { %>
+          <div class="author-admin-card glass-card">
+            <div class="author-admin-info">
+              <strong><%= author.name %></strong>
+              <span class="muted"><i class="fas fa-book"></i> <%= author.booksCount %> книг · slug: <%= author.slug %></span>
+              <% if (author.bio) { %>
+                <p class="author-bio-preview"><%= author.bio.length > 120 ? author.bio.slice(0, 120) + '…' : author.bio %></p>
+              <% } else { %>
+                <p class="author-bio-preview muted">Биография не заполнена</p>
+              <% } %>
+            </div>
+            <div class="author-admin-actions">
+              <a href="/authors/<%= author.slug %>" class="btn btn-ghost btn-sm"><i class="fas fa-eye"></i> Страница</a>
+              <a href="/admin/authors?edit=<%= author.id %>" class="btn btn-outline btn-sm"><i class="fas fa-pen"></i> Редактировать</a>
+            </div>
+          </div>
+        <% } %>
+      <% }) %>
+    </div>
+  <% } %>
+</div>

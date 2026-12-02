@@ -1,0 +1,47 @@
+<div class="admin-collection-form admin-section">
+  <div class="dashboard-header">
+    <div class="header-title">
+      <h1><i class="fas fa-plus"></i> Новая подборка</h1>
+    </div>
+    <a href="/admin/collections" class="btn btn-ghost btn-sm"><i class="fas fa-arrow-left"></i> К списку</a>
+  </div>
+
+  <div class="glass-card admin-form-card">
+    <form action="/admin/collections/new" method="POST">
+      <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+      <div class="form-group">
+        <label for="title">Название</label>
+        <input type="text" id="title" name="title" required minlength="3" maxlength="120"
+               value="<%= formData && formData.title ? formData.title : '' %>" placeholder="Например: Топ-100 классики">
+      </div>
+      <div class="form-group">
+        <label for="slug">Адрес (slug)</label>
+        <input type="text" id="slug" name="slug" maxlength="130"
+               value="<%= formData && formData.slug ? formData.slug : '' %>" placeholder="оставьте пустым — создастся из названия">
+        <small>Публичная страница: /collections/&lt;slug&gt;</small>
+      </div>
+      <div class="form-group">
+        <label for="description">Описание</label>
+        <textarea id="description" name="description" rows="4" maxlength="2000"
+                  placeholder="О чём эта подборка"><%= formData && formData.description ? formData.description : '' %></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="icon">Иконка (Font Awesome)</label>
+          <input type="text" id="icon" name="icon" maxlength="50" value="fa-layer-group" placeholder="fa-layer-group">
+        </div>
+        <div class="form-group">
+          <label for="sort_order">Порядок сортировки</label>
+          <input type="number" id="sort_order" name="sort_order" value="0">
+        </div>
+        <div class="form-group checkbox-group">
+          <label class="checkbox-label">
+            <input type="checkbox" name="is_published" checked>
+            <span>Опубликовать сразу</span>
+          </label>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary"><i class="fas fa-check"></i> Создать и добавить книги</button>
+    </form>
+  </div>
+</div>

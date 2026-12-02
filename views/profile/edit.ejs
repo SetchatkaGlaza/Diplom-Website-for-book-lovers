@@ -93,6 +93,25 @@
           </button>
         </form>
       </div>
+
+      <!-- Опасная зона: удаление аккаунта (152-ФЗ) -->
+      <div class="edit-section danger-zone">
+        <h3><i class="fas fa-triangle-exclamation"></i> Опасная зона</h3>
+        <p class="muted">Удаление аккаунта необратимо: исчезнут полка, рецензии, сообщения на форуме, личные переписки, клубы, созданные вами, и весь остальной контент.</p>
+        <details class="delete-account-details">
+          <summary class="btn btn-danger btn-sm"><i class="fas fa-user-slash"></i> Удалить аккаунт</summary>
+          <form action="/profile/delete-account" method="POST" class="delete-account-form">
+            <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+            <div class="form-group">
+              <label for="delete_password">Подтвердите паролем</label>
+              <input type="password" id="delete_password" name="password" required>
+            </div>
+            <button type="submit" class="btn btn-danger" onclick="return confirm('Точно удалить аккаунт? Это действие необратимо.')">
+              <i class="fas fa-user-slash"></i> Я понимаю — удалить аккаунт
+            </button>
+          </form>
+        </details>
+      </div>
       
       <div class="edit-section">
         <h3>Смена пароля</h3>

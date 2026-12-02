@@ -93,6 +93,10 @@ const User = sequelize.define('User', {
     type: DataTypes.INTEGER,
     allowNull: true
   },
+  privacy_agreed_at: {
+    type: DataTypes.DATE,
+    allowNull: true
+  },
   admin_appointment_reason: {
     type: DataTypes.TEXT,
     allowNull: true

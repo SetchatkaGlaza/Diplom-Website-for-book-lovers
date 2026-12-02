@@ -4871,3 +4871,156 @@ body.theme-dark .footer { background: rgba(9, 5, 24, 0.78); }
 .privacy-toggle input[type="checkbox"] { width: 20px; height: 20px; margin-top: 2px; accent-color: #8b5cf6; cursor: pointer; flex-shrink: 0; }
 .privacy-toggle-text strong { display: block; margin-bottom: 0.25rem; }
 .privacy-toggle-text small { color: rgba(255,255,255,0.65); line-height: 1.45; display: block; }
+
+/* ===== Фаза E: авторы ===== */
+.authors-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.25rem; margin-top: 1.5rem; }
+.author-card { display: flex; gap: 1rem; align-items: flex-start; background: rgba(255,255,255,0.06); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.12); border-radius: 16px; padding: 1.15rem 1.25rem; text-decoration: none; color: inherit; transition: transform 0.25s ease, border-color 0.25s ease; position: relative; }
+.author-card:hover { transform: translateY(-3px); border-color: rgba(139,92,246,0.55); }
+.author-card-icon { width: 46px; height: 46px; border-radius: 12px; background: linear-gradient(135deg, #667eea33, #764ba233); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; color: #a5b4fc; flex-shrink: 0; }
+.author-card-body h3 { margin: 0 0 0.25rem; }
+.author-books-count { font-size: 0.8rem; color: rgba(255,255,255,0.65); }
+.author-bio-preview { margin: 0.45rem 0 0; font-size: 0.85rem; line-height: 1.45; color: rgba(255,255,255,0.7); }
+.author-bio-preview.muted { color: rgba(255,255,255,0.4); font-style: italic; }
+.author-card-arrow { position: absolute; right: 1rem; top: 1.2rem; color: rgba(255,255,255,0.35); }
+.author-hero { display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap; }
+.author-hero-icon { width: 64px; height: 64px; border-radius: 18px; background: linear-gradient(135deg, #667eea, #764ba2); display: flex; align-items: center; justify-content: center; font-size: 1.7rem; color: #fff; }
+.author-bio { margin-top: 1.5rem; padding: 1.5rem 1.75rem; }
+.author-bio h3 { margin: 0 0 0.75rem; }
+.author-bio p { margin: 0; line-height: 1.65; color: rgba(255,255,255,0.82); }
+
+/* ===== Фаза E: подборки ===== */
+.collections-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.5rem; margin-top: 1.5rem; }
+.collection-card { display: flex; flex-direction: column; gap: 1rem; padding: 1.5rem; border-radius: 18px; text-decoration: none; color: inherit; transition: transform 0.25s ease, border-color 0.25s ease; }
+.collection-card:hover { transform: translateY(-4px); border-color: rgba(139,92,246,0.55); }
+.collection-card-icon { width: 52px; height: 52px; border-radius: 14px; background: linear-gradient(135deg, #667eea, #764ba2); display: flex; align-items: center; justify-content: center; font-size: 1.4rem; color: #fff; }
+.collection-card-body h3 { margin: 0.25rem 0; }
+.collection-description { color: rgba(255,255,255,0.7); font-size: 0.9rem; line-height: 1.5; margin: 0.35rem 0 0.6rem; }
+.collection-count { font-size: 0.82rem; color: rgba(255,255,255,0.6); }
+.collection-covers { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+.collection-covers img { width: 52px; height: 78px; object-fit: cover; border-radius: 6px; box-shadow: 0 3px 10px rgba(0,0,0,0.35); }
+.collection-page-icon { width: 64px; height: 64px; border-radius: 18px; background: linear-gradient(135deg, #667eea, #764ba2); display: flex; align-items: center; justify-content: center; font-size: 1.7rem; color: #fff; }
+.collection-about { margin-top: 1.5rem; padding: 1.4rem 1.7rem; }
+.collection-about p { margin: 0; line-height: 1.65; color: rgba(255,255,255,0.85); }
+.collection-books-list { margin-top: 1.5rem; display: flex; flex-direction: column; gap: 0.9rem; }
+.collection-entry { display: flex; align-items: center; gap: 1.15rem; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 0.85rem 1.15rem; }
+.collection-position { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 0.9rem; }
+.collection-entry-cover img { width: 48px; height: 72px; object-fit: cover; border-radius: 6px; }
+.collection-entry-title { display: block; font-weight: 600; color: inherit; text-decoration: none; }
+.collection-entry-title:hover { color: #c4b5fd; }
+.collection-entry-author { font-size: 0.85rem; color: rgba(255,255,255,0.6); }
+.collection-entry-note { margin: 0.4rem 0 0; font-size: 0.85rem; color: rgba(255,255,255,0.7); font-style: italic; }
+
+/* ===== Фаза E: достижения ===== */
+.achievements-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.15rem; margin-top: 1.5rem; }
+.achievement-card { display: flex; gap: 1rem; padding: 1.15rem 1.25rem; border-radius: 16px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); position: relative; }
+.achievement-card.earned { border-color: rgba(250,204,21,0.45); box-shadow: 0 0 24px rgba(250,204,21,0.08); }
+.achievement-card.locked { opacity: 0.75; }
+.achievement-icon { width: 50px; height: 50px; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; flex-shrink: 0; background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.5); }
+.achievement-card.earned .achievement-icon { background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; }
+.achievement-card.tier-platinum.earned .achievement-icon { background: linear-gradient(135deg, #8b5cf6, #6366f1); }
+.achievement-card.tier-gold.earned .achievement-icon { background: linear-gradient(135deg, #f59e0b, #d97706); }
+.achievement-card.tier-silver.earned .achievement-icon { background: linear-gradient(135deg, #94a3b8, #64748b); }
+.achievement-body h3 { margin: 0 0 0.2rem; font-size: 1rem; }
+.achievement-description { margin: 0 0 0.6rem; font-size: 0.82rem; color: rgba(255,255,255,0.65); line-height: 1.4; }
+.achievement-progress-bar { height: 7px; border-radius: 4px; background: rgba(255,255,255,0.1); overflow: hidden; }
+.achievement-progress-fill { height: 100%; background: linear-gradient(90deg, #667eea, #764ba2); border-radius: 4px; transition: width 0.4s ease; }
+.achievement-card.earned .achievement-progress-fill { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+.achievement-progress-text { display: inline-block; margin-top: 0.35rem; font-size: 0.78rem; color: rgba(255,255,255,0.6); }
+.achievement-tier { position: absolute; top: 0.8rem; right: 0.9rem; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; color: rgba(255,255,255,0.45); }
+.achievements-progress-summary { margin-top: 0.6rem; font-size: 0.95rem; color: rgba(255,255,255,0.75); }
+.achievements-progress-summary i { color: #fbbf24; }
+.profile-achievements { display: flex; flex-wrap: wrap; gap: 0.9rem; padding: 1.2rem 1.4rem; }
+.profile-achievement { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.9rem 0.5rem 0.5rem; border-radius: 12px; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); text-decoration: none; color: inherit; font-size: 0.85rem; transition: transform 0.2s ease; }
+.profile-achievement:hover { transform: translateY(-2px); }
+.profile-achievement-icon { width: 30px; height: 30px; border-radius: 8px; background: linear-gradient(135deg, #f59e0b, #d97706); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 0.85rem; }
+.profile-achievement.tier-platinum .profile-achievement-icon { background: linear-gradient(135deg, #8b5cf6, #6366f1); }
+.profile-achievement.tier-silver .profile-achievement-icon { background: linear-gradient(135deg, #94a3b8, #64748b); }
+.profile-achievement.tier-bronze .profile-achievement-icon { background: linear-gradient(135deg, #d97706, #b45309); }
+
+/* ===== Фаза E: поддержка ===== */
+.support-layout { display: grid; grid-template-columns: minmax(320px, 420px) 1fr; gap: 1.5rem; margin-top: 1.5rem; align-items: start; }
+.support-form-section { padding: 1.5rem 1.7rem; }
+.support-tickets-list { display: flex; flex-direction: column; gap: 1rem; }
+.support-ticket { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 14px; padding: 1.15rem 1.3rem; }
+.support-ticket-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.support-ticket-head h4 { margin: 0; }
+.support-ticket-badge { font-size: 0.75rem; padding: 0.25rem 0.7rem; border-radius: 999px; background: rgba(255,255,255,0.1); white-space: nowrap; }
+.status-resolved .support-ticket-badge { background: rgba(34,197,94,0.18); color: #86efac; }
+.status-pending .support-ticket-badge { background: rgba(245,158,11,0.18); color: #fcd34d; }
+.status-rejected .support-ticket-badge { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+.status-in_progress .support-ticket-badge { background: rgba(99,102,241,0.2); color: #a5b4fc; }
+.support-ticket-message { margin: 0.7rem 0; color: rgba(255,255,255,0.8); font-size: 0.92rem; line-height: 1.5; white-space: pre-line; }
+.support-ticket-reply { background: rgba(99,102,241,0.1); border-left: 3px solid #6366f1; border-radius: 10px; padding: 0.8rem 1rem; margin: 0.7rem 0; }
+.support-ticket-reply strong { font-size: 0.82rem; color: #a5b4fc; }
+.support-ticket-reply p { margin: 0.35rem 0 0.25rem; font-size: 0.9rem; color: rgba(255,255,255,0.85); white-space: pre-line; }
+.support-ticket-date { color: rgba(255,255,255,0.45); }
+
+/* ===== Фаза E: правовые страницы ===== */
+.legal-content { margin-top: 1.5rem; padding: 2rem 2.25rem; max-width: 860px; }
+.legal-content h3 { margin: 1.4rem 0 0.6rem; }
+.legal-content h3:first-child { margin-top: 0; }
+.legal-content p, .legal-content li { line-height: 1.65; color: rgba(255,255,255,0.82); }
+.legal-content a { color: #a5b4fc; }
+
+/* ===== Фаза E: удаление аккаунта ===== */
+.danger-zone { border: 1px solid rgba(239,68,68,0.35); background: rgba(239,68,68,0.06); }
+.danger-zone h3 { color: #fca5a5; }
+.delete-account-details summary { list-style: none; display: inline-flex; cursor: pointer; }
+.delete-account-details summary::-webkit-details-marker { display: none; }
+.delete-account-form { margin-top: 1rem; max-width: 380px; }
+
+/* ===== Фаза E: админка — жалобы/поддержка/авторы/подборки ===== */
+.admin-filter-tabs { display: flex; gap: 0.5rem; margin: 1.25rem 0; flex-wrap: wrap; }
+.filter-tab { padding: 0.45rem 1rem; border-radius: 999px; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); color: rgba(255,255,255,0.7); text-decoration: none; font-size: 0.85rem; }
+.filter-tab.active { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; border-color: transparent; }
+.tab-count { display: inline-block; margin-left: 0.4rem; background: rgba(0,0,0,0.3); border-radius: 999px; padding: 0.05rem 0.5rem; font-size: 0.72rem; }
+.admin-table-wrap { display: flex; flex-direction: column; gap: 1rem; }
+.report-card, .support-admin-card, .author-admin-card, .collection-admin-card { padding: 1.25rem 1.5rem; }
+.report-parties { display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap; }
+.report-party { display: flex; flex-direction: column; gap: 0.2rem; }
+.report-party small { color: rgba(255,255,255,0.5); }
+.report-user-link { display: inline-flex; align-items: center; gap: 0.5rem; color: inherit; text-decoration: none; font-weight: 600; }
+.report-user-link:hover { color: #c4b5fd; }
+.report-avatar { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; }
+.report-vs { color: rgba(255,255,255,0.35); }
+.report-status { margin-left: auto; }
+.report-reason { margin: 0.9rem 0 0.4rem; padding: 0.7rem 1rem; background: rgba(255,255,255,0.05); border-left: 3px solid rgba(245,158,11,0.6); border-radius: 8px; font-size: 0.9rem; color: rgba(255,255,255,0.8); }
+.report-admin-note { font-size: 0.85rem; color: rgba(255,255,255,0.6); margin: 0.3rem 0; }
+.report-date { color: rgba(255,255,255,0.4); }
+.report-actions { display: flex; gap: 0.75rem; margin-top: 0.9rem; flex-wrap: wrap; align-items: center; }
+.report-resolve-form input[type="text"] { padding: 0.45rem 0.8rem; border-radius: 10px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); color: #fff; width: 220px; }
+.support-admin-head { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.support-admin-head h4 { margin: 0 0 0.3rem; }
+.support-admin-meta { display: flex; align-items: center; gap: 0.75rem; }
+.support-resolve-form { margin-top: 0.9rem; }
+.support-resolve-form textarea { width: 100%; padding: 0.7rem 0.9rem; border-radius: 12px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); color: #fff; resize: vertical; }
+.support-resolve-actions { display: flex; gap: 0.6rem; margin-top: 0.6rem; }
+.author-admin-card { display: flex; justify-content: space-between; gap: 1rem; align-items: center; flex-wrap: wrap; }
+.author-admin-info strong { font-size: 1.02rem; }
+.author-admin-info .muted { display: block; font-size: 0.82rem; margin-top: 0.2rem; }
+.author-admin-actions { display: flex; gap: 0.6rem; }
+.collection-admin-card { display: flex; justify-content: space-between; gap: 1rem; align-items: center; flex-wrap: wrap; }
+.collection-admin-info h4 { margin: 0; }
+.collection-admin-info .muted { font-size: 0.82rem; }
+.collection-admin-actions { display: flex; gap: 0.6rem; align-items: center; }
+.admin-form-card { margin: 1.25rem 0; padding: 1.5rem 1.7rem; }
+.admin-form-card .form-row { display: flex; gap: 1rem; flex-wrap: wrap; }
+.admin-form-card .form-row .form-group { flex: 1; min-width: 160px; }
+.collection-add-book { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+.collection-add-book select { flex: 1; min-width: 260px; padding: 0.55rem 0.8rem; border-radius: 10px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); color: #fff; }
+.collection-add-book input { flex: 1; min-width: 180px; padding: 0.55rem 0.8rem; border-radius: 10px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); color: #fff; }
+.admin-collection-books { display: flex; flex-direction: column; gap: 0.6rem; margin-bottom: 1rem; }
+.collection-book-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.55rem 0.8rem; background: rgba(255,255,255,0.05); border-radius: 10px; }
+.collection-book-title { flex: 1; }
+.collection-book-title a { color: inherit; text-decoration: none; }
+.collection-book-title a:hover { color: #c4b5fd; }
+.collection-book-row input[type="text"] { flex: 1; padding: 0.4rem 0.7rem; border-radius: 8px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); color: #fff; font-size: 0.85rem; }
+.checkbox-group label { margin: 0; }
+.checkbox-group input { accent-color: #8b5cf6; }
+
+@media (max-width: 768px) {
+  .support-layout { grid-template-columns: 1fr; }
+  .authors-grid, .collections-grid, .achievements-grid { grid-template-columns: 1fr; }
+  .legal-content { padding: 1.4rem 1.4rem; }
+  .report-status { margin-left: 0; }
+}

@@ -1,6 +1,7 @@
 const sequelize = require('../config/database');
 
 const User = require('./User');
+const Author = require('./Author');
 const Genre = require('./Genre');
 const Book = require('./Book');
 const Review = require('./Review');
@@ -24,10 +25,14 @@ const ForumPostLike = require('./ForumPostLike');
 const ForumSubscription = require('./ForumSubscription');
 const ForumPostModeration = require('./ForumPostModeration');
 const EmailChangeRequest = require('./EmailChangeRequest');
+const Collection = require('./Collection');
+const CollectionBook = require('./CollectionBook');
+const SupportTicket = require('./SupportTicket');
 
 require('./associations');
 
 module.exports = {
+  Author, Collection, CollectionBook, SupportTicket,
   sequelize,
   User,
   Genre,
