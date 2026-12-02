@@ -37,7 +37,10 @@ const AI_COVER_SLUGS = new Set([
   'sobaka-baskervilej', 'ubijstvo-v-vostochnom-ekspresse',
   'sobache-serdce', 'idiot', 'bratya-karamazovy', 'evgenij-onegin',
   'myortvye-dushi', 'kapitanskaya-dochka', 'starik-i-more',
-  'nad-propastyu-vo-rzhi', 'sto-let-odinochestva'
+  'nad-propastyu-vo-rzhi', 'sto-let-odinochestva',
+  'faust', 'ostrov-sokrovish', 'desyat-negrityat', 'etyud-v-bagrovyh-tonah',
+  'marsianin', 'osnovanie', 'giperion', 'vino-iz-oduvanchikov',
+  'atomnye-privychki', 'dva-kapitana'
 ]);
 
 function coverFileFor(title, genre) {
