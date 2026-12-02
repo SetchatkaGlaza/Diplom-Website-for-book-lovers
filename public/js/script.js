@@ -96,7 +96,7 @@ window.addEventListener('scroll', () => {
   const setError = (field, message) => {
     field.classList.toggle('is-invalid', Boolean(message));
     const fieldKey = field.name || field.id;
-    const container = field.closest('.password-wrapper') || field;
+    const container = field.closest('.password-wrapper') || field.closest('.input-shell') || field;
     let error = container.parentElement?.querySelector(`.field-error[data-for="${fieldKey}"]`);
 
     if (!error && message) {
