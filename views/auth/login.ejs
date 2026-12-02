@@ -509,7 +509,6 @@ function refreshCaptcha() {
 }
 
 .form-group { margin-bottom: 0; }
-.form-group .field-error { display: block; margin-top: 0.3rem; }
 
 .auth-panel .form-group label {
   color: rgba(255, 255, 255, 0.85);
@@ -560,6 +559,25 @@ function refreshCaptcha() {
 }
 
 .input-shell:focus-within > i { color: #c7d2fe; }
+
+/* Страж: даже если ошибка попала внутрь оболочки (старый кэш script.js),
+   она позиционируется ПОД полем и не может сдвинуть иконки */
+.input-shell .field-error {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 5;
+  margin: 0;
+  color: #fda4af;
+  text-shadow: 0 1px 6px rgba(13, 8, 34, 0.95);
+}
+
+.form-group .field-error {
+  color: #fda4af;
+  text-shadow: 0 1px 6px rgba(13, 8, 34, 0.95);
+}
+
 .password-shell input { padding-right: 0.6rem; }
 
 .password-toggle {
