@@ -34,7 +34,10 @@ const AI_COVER_SLUGS = new Set([
   'lev-koldunya-i-platyanoj-shkaf', 'master-samuraj-o-zhizni-i-smerti',
   'metro-2033', 'puti-vo-sne', 'igry-v-kotorye-igrayut-lyudi',
   'dumaj-medlenno-reshaj-bystro', 'devushka-s-tatuirovkoj-drakona',
-  'sobaka-baskervilej', 'ubijstvo-v-vostochnom-ekspresse'
+  'sobaka-baskervilej', 'ubijstvo-v-vostochnom-ekspresse',
+  'sobache-serdce', 'idiot', 'bratya-karamazovy', 'evgenij-onegin',
+  'myortvye-dushi', 'kapitanskaya-dochka', 'starik-i-more',
+  'nad-propastyu-vo-rzhi', 'sto-let-odinochestva'
 ]);
 
 function coverFileFor(title, genre) {
