@@ -138,6 +138,12 @@ app.use('/', pageRoutes);
 
 app.get('/', homeController.getHome);
 
+// Healthcheck для Railway/мониторинга
+app.get('/health', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ status: 'ok', uptime: Math.round(process.uptime()), env: process.env.NODE_ENV || 'development' });
+});
+
 app.use(errorHandler.notFound);
 app.use(errorHandler.errorHandler);
 
