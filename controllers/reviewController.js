@@ -2,33 +2,13 @@ const { Review, Book, User, UserBook, ReviewLike } = require('../models');
 const { Op } = require('sequelize');
 const notificationService = require('../services/notificationService');
 const { validatePlainText } = require('../utils/validators');
+const { recalcBookRating } = require('../services/bookStats');
 
+// Обёртка совместимости: пересчитывает ВСЕ денормализованные поля рейтинга
+// (ratings_count, average_rating, approved_reviews_count) одним SQL-агрегатом.
 async function updateBookRating(bookId) {
   try {
-    const book = await Book.findByPk(bookId);
-    if (!book) return;
-
-    const reviews = await Review.findAll({
-      where: {
-        book_id: bookId,
-        is_moderated: true
-      },
-      attributes: ['rating']
-    });
-
-    const ratingsCount = reviews.length;
-
-    if (ratingsCount === 0) {
-      await book.update({
-        ratings_count: 0
-      });
-      return;
-    }
-
-    await book.update({
-      ratings_count: ratingsCount
-    });
-
+    await recalcBookRating(bookId);
   } catch (error) {
     console.error(`Ошибка при обновлении рейтинга книги ${bookId}:`, error);
   }

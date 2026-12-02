@@ -1,4 +1,4 @@
-const { Book, Genre, Review, User, UserBook, sequelize } = require('../models');
+const { Book, Genre, Review, User, UserBook, ReviewLike, sequelize } = require('../models');
 const { Op } = require('sequelize'); // Операторы для сложных запросов
 const { getAvatarUrl, getCoverUrl } = require('../utils/imageUrls');
 const { validateSearchQuery } = require('../utils/validators');
@@ -38,7 +38,7 @@ const SORT_OPTIONS = {
   title_desc: [[titleSortGroup, 'ASC'], [normalizedTitleSort, 'DESC'], [normalizedAuthorSort, 'DESC'], ['id', 'DESC']],
   year_desc: [['year', 'DESC NULLS LAST'], ['createdAt', 'DESC'], ['id', 'DESC']],
   year_asc: [['year', 'ASC NULLS LAST'], ['createdAt', 'DESC'], ['id', 'DESC']],
-  rating: [[sequelize.literal('average_rating'), 'DESC'], [sequelize.literal('approved_reviews_count'), 'DESC'], ['createdAt', 'DESC'], ['id', 'DESC']]
+  rating: [['average_rating', 'DESC'], ['approved_reviews_count', 'DESC'], ['createdAt', 'DESC'], ['id', 'DESC']]
 };
 
 exports.getCatalog = async (req, res) => {
@@ -143,12 +143,8 @@ exports.getCatalog = async (req, res) => {
 
     const { count, rows: books } = await Book.findAndCountAll({
       where: filters,
-      attributes: {
-        include: [
-          [sequelize.literal('(SELECT COALESCE(AVG("rating"), 0) FROM "Reviews" WHERE "Reviews"."book_id" = "Book"."id" AND "Reviews"."is_moderated" = true)'), 'average_rating'],
-          [sequelize.literal('(SELECT COUNT(*) FROM "Reviews" WHERE "Reviews"."book_id" = "Book"."id" AND "Reviews"."is_moderated" = true)'), 'approved_reviews_count']
-        ]
-      },
+      // average_rating и approved_reviews_count — реальные колонки Book,
+      // пересчитываются централизованно (services/bookStats): без подзапросов на строку.
       include: [
         {
           model: Genre,
@@ -176,6 +172,35 @@ exports.getCatalog = async (req, res) => {
         coverUrl: getCoverUrl(book.cover_image, book.cover_public_id)
       };
     });
+
+    // URL текущей страницы каталога с заданным номером (сохраняет фильтры и сортировку)
+    const pageUrl = (pageNumber) => {
+      const params = new URLSearchParams();
+      Object.entries(filtersForView).forEach(([key, value]) => params.set(key, value));
+      params.set('sort', selectedSort);
+      if (pageNumber > 1) {
+        params.set('page', String(pageNumber));
+      }
+      return `/books?${params.toString()}`;
+    };
+
+    // URL без указанных фильтров (крестики на чипах)
+    const chipResetUrl = (...keys) => {
+      const params = new URLSearchParams();
+      Object.entries(filtersForView).forEach(([key, value]) => {
+        if (!keys.includes(key)) {
+          params.set(key, value);
+        }
+      });
+      params.set('sort', selectedSort);
+      return `/books?${params.toString()}`;
+    };
+
+    // «1 книга / 2 книги / 5 книг»
+    const n = count % 10;
+    const h = count % 100;
+    const pluralBooks = n === 1 && h !== 11 ? 'книга'
+      : (n >= 2 && n <= 4 && (h < 10 || h >= 20) ? 'книги' : 'книг');
     
     res.render('books/catalog', {
       title: 'Каталог книг',
@@ -184,12 +209,15 @@ exports.getCatalog = async (req, res) => {
       currentPage: page,
       totalPages: Math.ceil(count / limit),
       totalBooks: count,
+      pluralBooks,
       filters: filtersForView,
       hasActiveFilters,
       filterWarnings,
       minCatalogYear,
       maxCatalogYear: CURRENT_YEAR,
       sort: selectedSort,
+      pageUrl,
+      chipResetUrl,
       user: req.session.user || null
     });
     
@@ -251,6 +279,18 @@ exports.getBookById = async (req, res) => {
       limit: REVIEWS_PER_BOOK_PAGE,
       offset: reviewsOffset
     });
+
+    // Реакция текущего пользователя на рецензии страницы — один запрос вместо N.
+    let userReactions = {};
+    if (req.session.user && reviews.length > 0) {
+      const reactions = await ReviewLike.findAll({
+        where: {
+          user_id: req.session.user.id,
+          review_id: reviews.map(r => r.id)
+        }
+      });
+      userReactions = Object.fromEntries(reactions.map(r => [r.review_id, r.type]));
+    }
     
     let userBookStatus = null;
     let userReview = null;
@@ -293,16 +333,11 @@ exports.getBookById = async (req, res) => {
       order: [['views_count', 'DESC']]
     });
     
-    const similarBooksWithRating = await Promise.all(
-      similarBooks.map(async (similarBook) => {
-        const rating = await similarBook.getAverageRating();
-        return {
-          ...similarBook.toJSON(),
-          averageRating: rating,
-          coverUrl: getCoverUrl(similarBook.cover_image, similarBook.cover_public_id)
-        };
-      })
-    );
+    const similarBooksWithRating = similarBooks.map((similarBook) => ({
+      ...similarBook.toJSON(),
+      averageRating: parseFloat(Number(similarBook.average_rating || 0).toFixed(1)),
+      coverUrl: getCoverUrl(similarBook.cover_image, similarBook.cover_public_id)
+    }));
     
     res.render('books/show', {
   title: book.title,
@@ -312,10 +347,15 @@ exports.getBookById = async (req, res) => {
     coverUrl: getCoverUrl(book.cover_image, book.cover_public_id)
   },
   ratingInfo,
-  reviews: reviews.map((review) => ({ ...review.toJSON(), user: { ...review.user.toJSON(), avatarUrl: getAvatarUrl(review.user.avatar, review.user.avatar_public_id) } })),
+  reviews: reviews.map((review) => ({
+    ...review.toJSON(),
+    user: { ...review.user.toJSON(), avatarUrl: getAvatarUrl(review.user.avatar, review.user.avatar_public_id) },
+    userReaction: userReactions[review.id] || null
+  })),
   similarBooks: similarBooksWithRating,
   userBookStatus,
   userReview,
+  appUrl: (process.env.APP_URL || '').replace(/\/+$/, ''),
   user: req.session.user || null,
   reviewsPagination: {
     currentPage: reviewsPage,
@@ -357,22 +397,17 @@ exports.searchBooks = async (req, res) => {
       limit: 10
     });
     
-    const booksWithRating = await Promise.all(
-      books.map(async (book) => {
-        const ratingInfo = await book.getRatingInfo();
-        return {
-          id: book.id,
-          title: book.title,
-          author: book.author,
-          cover: book.cover_image,
-          cover_public_id: book.cover_public_id,
-          coverUrl: getCoverUrl(book.cover_image, book.cover_public_id),
-          genre: book.genre ? book.genre.name : 'Без жанра',
-          year: book.year,
-          rating: ratingInfo.average
-        };
-      })
-    );
+    const booksWithRating = books.map((book) => ({
+      id: book.id,
+      title: book.title,
+      author: book.author,
+      cover: book.cover_image,
+      cover_public_id: book.cover_public_id,
+      coverUrl: getCoverUrl(book.cover_image, book.cover_public_id),
+      genre: book.genre ? book.genre.name : 'Без жанра',
+      year: book.year,
+      rating: parseFloat(Number(book.average_rating || 0).toFixed(1))
+    }));
     
     res.json(booksWithRating);
     
@@ -398,17 +433,12 @@ exports.getPopularBooks = async (req, res) => {
       limit
     });
     
-    const booksWithRating = await Promise.all(
-  books.map(async (book) => {
-    const ratingInfo = await book.getRatingInfo();
-    return {
+    const booksWithRating = books.map((book) => ({
       ...book.toJSON(),
-      averageRating: ratingInfo.average,
-      ratingsCount: ratingInfo.count,
+      averageRating: parseFloat(Number(book.average_rating || 0).toFixed(1)),
+      ratingsCount: book.approved_reviews_count,
       coverUrl: getCoverUrl(book.cover_image, book.cover_public_id)
-    };
-  })
-);
+    }));
     
     res.json(booksWithRating);
     
@@ -439,7 +469,7 @@ exports.getRandomBook = async (req, res) => {
       ]
     });
     
-    const rating = await book.getAverageRating();
+    const rating = parseFloat(Number(book.average_rating || 0).toFixed(1));
     
     res.json({
       id: book.id,

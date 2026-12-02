@@ -1,0 +1,38 @@
+<a href="/books/<%= book.id %>" class="book-card" <%= typeof extraAttrs !== 'undefined' ? extraAttrs : '' %>>
+  <div class="book-cover">
+    <img src="<%= book.coverUrl || '/images/covers/default-book-cover.jpg' %>" alt="<%= book.title %>" loading="lazy">
+  </div>
+  <div class="book-info">
+    <h3 class="book-title"><%= book.title %></h3>
+    <p class="book-author"><%= book.author %></p>
+    <div class="book-meta">
+      <% if (book.genre) { %>
+        <span class="book-genre"><%= book.genre.name %></span>
+      <% } %>
+      <% if (book.year) { %>
+        <span class="book-year"><%= book.year %></span>
+      <% } %>
+    </div>
+    <div class="book-rating">
+      <% if (book.averageRating > 0) { %>
+        <span class="rating-stars">
+          <% for(let i = 1; i <= 5; i++) { %>
+            <% if (i <= Math.floor(book.averageRating)) { %>
+              <i class="fas fa-star"></i>
+            <% } else if (i - 0.5 <= book.averageRating) { %>
+              <i class="fas fa-star-half-alt"></i>
+            <% } else { %>
+              <i class="far fa-star"></i>
+            <% } %>
+          <% } %>
+        </span>
+        <span class="rating-value"><%= book.averageRating %></span>
+        <% if (book.approved_reviews_count) { %>
+          <span class="rating-count">(<%= book.approved_reviews_count %>)</span>
+        <% } %>
+      <% } else { %>
+        <span class="no-rating">Ещё нет оценок</span>
+      <% } %>
+    </div>
+  </div>
+</a>

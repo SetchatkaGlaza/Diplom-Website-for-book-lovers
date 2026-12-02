@@ -1,36 +1,38 @@
-<div class="book-page">
-  <div class="book-main">
+<div class="book-page" data-reveal>
+  <div class="book-hero">
     <!-- Обложка -->
-    <div class="book-cover-large">
-      <img src="<%= book.coverUrl || '/images/covers/default-book-cover.jpg' %>" alt="<%= book.title %>">
+    <div class="book-cover-wrap">
+      <div class="book-cover-large">
+        <img src="<%= book.coverUrl || '/images/covers/default-book-cover.jpg' %>" alt="<%= book.title %>">
+      </div>
+      <span class="views-chip"><i class="fas fa-eye"></i> <%= (book.views_count || 0).toLocaleString('ru-RU') %> просмотров</span>
     </div>
     
     <!-- Информация о книге -->
     <div class="book-details">
-      <h1 class="book-title"><%= book.title %></h1>
-      <h2 class="book-author"><%= book.author %></h2>
+      <h1 class="book-title-main"><%= book.title %></h1>
+      <p class="book-author-main"><%= book.author %></p>
       
       <div class="book-meta-large">
         <% if (book.genre) { %>
-          <span><i class="fas fa-tag"></i> <%= book.genre.name %></span>
+          <span class="meta-chip genre-chip"><i class="fas fa-tag"></i> <%= book.genre.name %></span>
         <% } %>
         <% if (book.year) { %>
-          <span><i class="fas fa-calendar"></i> <%= book.year %></span>
+          <span class="meta-chip"><i class="fas fa-calendar"></i> <%= book.year %></span>
         <% } %>
         <% if (book.pages) { %>
-          <span><i class="fas fa-book"></i> <%= book.pages %> стр.</span>
+          <span class="meta-chip"><i class="fas fa-file-lines"></i> <%= book.pages %> стр.</span>
         <% } %>
         <% if (book.publisher) { %>
-          <span><i class="fas fa-building"></i> <%= book.publisher %></span>
+          <span class="meta-chip"><i class="fas fa-building"></i> <%= book.publisher %></span>
         <% } %>
       </div>
       
-      <!-- НОВЫЙ БЛОК С РЕЙТИНГОМ -->
+      <!-- Рейтинг -->
       <div class="book-rating-section">
         <div class="rating-main">
           <div class="rating-number">
-            <%= ratingInfo.average %>
-            <small>/5</small>
+            <%= ratingInfo.average %><small>/5</small>
           </div>
           <div class="rating-stars-large">
             <% for(let i = 1; i <= 5; i++) { %>
@@ -58,19 +60,16 @@
         <% if (ratingInfo.count > 0) { %>
           <div class="rating-distribution">
             <% for(let star = 5; star >= 1; star--) { %>
-              <% 
-                const percent = (ratingInfo.distribution[star] / ratingInfo.count * 100).toFixed(1);
-                const barWidth = percent + '%';
-              %>
+              <% const percent = (ratingInfo.distribution[star] / ratingInfo.count * 100).toFixed(1); %>
               <div class="rating-row">
                 <div class="rating-label">
                   <%= star %> <i class="fas fa-star"></i>
                 </div>
                 <div class="rating-bar-container">
-                  <div class="rating-bar" style="width: <%= barWidth %>"></div>
+                  <div class="rating-bar" style="width: <%= percent %>%"></div>
                 </div>
                 <div class="rating-value">
-                  <%= ratingInfo.distribution[star] %> (<%= percent %>%)
+                  <%= ratingInfo.distribution[star] %> · <%= percent %>%
                 </div>
               </div>
             <% } %>
@@ -78,40 +77,36 @@
         <% } %>
       </div>
       
-      <!-- Действия с книгой (только для авторизованных) -->
+      <!-- Действия с книгой -->
       <% if (user) { %>
-        <div class="book-actions">
-          <button class="btn <%= userBookStatus === 'want_to_read' ? 'btn-primary' : 'btn-outline' %>" 
-                  id="want-to-read" 
+        <div class="shelf-buttons">
+          <button class="btn shelf-btn <%= userBookStatus === 'want_to_read' ? 'btn-primary is-active' : 'btn-outline' %>" 
                   data-status="want_to_read"
                   data-book-id="<%= book.id %>">
             <i class="fas fa-bookmark"></i>
             <span>Хочу прочитать</span>
           </button>
           
-          <button class="btn <%= userBookStatus === 'reading' ? 'btn-primary' : 'btn-outline' %>" 
-                  id="reading" 
+          <button class="btn shelf-btn <%= userBookStatus === 'reading' ? 'btn-primary is-active' : 'btn-outline' %>" 
                   data-status="reading"
                   data-book-id="<%= book.id %>">
             <i class="fas fa-book-open"></i>
             <span>Читаю сейчас</span>
           </button>
           
-          <button class="btn <%= userBookStatus === 'read' ? 'btn-primary' : 'btn-outline' %>" 
-                  id="read" 
+          <button class="btn shelf-btn <%= userBookStatus === 'read' ? 'btn-primary is-active' : 'btn-outline' %>" 
                   data-status="read"
                   data-book-id="<%= book.id %>">
-            <i class="fas fa-check-circle"></i>
+            <i class="fas fa-circle-check"></i>
             <span>Прочитано</span>
           </button>
         </div>
         
-        <!-- Текущий статус -->
         <% if (userBookStatus) { %>
-          <div class="book-status-message">
-            <i class="fas fa-info-circle"></i>
+          <div class="book-status-message" id="book-status-message">
+            <i class="fas fa-circle-info"></i>
             <% if (userBookStatus === 'want_to_read') { %>
-              Эта книга в вашем списке "Хочу прочитать"
+              Эта книга в вашем списке «Хочу прочитать»
             <% } else if (userBookStatus === 'reading') { %>
               Вы читаете эту книгу сейчас
             <% } else if (userBookStatus === 'read') { %>
@@ -120,19 +115,38 @@
           </div>
         <% } %>
         
-        <!-- Кнопка написания рецензии -->
-        <% if (!userReview) { %>
-          <div class="write-review-btn">
-            <a href="/reviews/new/<%= book.id %>" class="btn btn-primary btn-large">
+        <div class="book-actions-row">
+          <% if (!userReview) { %>
+            <a href="/reviews/new/<%= book.id %>" class="btn btn-primary">
               <i class="fas fa-pen"></i> Написать рецензию
             </a>
-          </div>
-        <% } %>
+          <% } else { %>
+            <a href="/reviews/<%= userReview.id %>/edit" class="btn btn-outline">
+              <i class="fas fa-pen-to-square"></i> Моя рецензия
+            </a>
+          <% } %>
+          
+          <a href="/forum" class="btn btn-outline">
+            <i class="fas fa-comments"></i> Обсудить на форуме
+          </a>
+          
+          <button type="button" class="btn btn-ghost" id="vk-share-btn"
+                  data-title="<%= book.title %> — <%= book.author %>"
+                  data-url="<%= typeof appUrl !== 'undefined' && appUrl ? appUrl : '' %>/books/<%= book.id %>">
+            <i class="fab fa-vk"></i> Поделиться
+          </button>
+        </div>
         
       <% } else { %>
-        <div class="login-to-action">
-          <p><i class="fas fa-lock"></i> <a href="/auth/login">Войдите</a>, чтобы добавить книгу на полку или написать рецензию</p>
+        <div class="book-actions-row">
+          <a href="/auth/login" class="btn btn-primary">
+            <i class="fas fa-arrow-right-to-bracket"></i> Войти, чтобы добавить на полку
+          </a>
         </div>
+        <p class="login-to-action">
+          <i class="fas fa-lock"></i>
+          <a href="/auth/login">Войдите</a> или <a href="/auth/register">зарегистрируйтесь</a>, чтобы добавить книгу на полку или написать рецензию
+        </p>
       <% } %>
       
       <!-- Аннотация -->
@@ -147,19 +161,24 @@
   
   <!-- Блок рецензий -->
   <div class="book-reviews" id="reviews">
-    <h3><i class="fas fa-star"></i> Рецензии читателей 
-      <% if (reviewsPagination.totalReviews > 0) { %>
-        <span class="reviews-count">(<%= reviewsPagination.totalReviews %>)</span>
+    <div class="section-head">
+      <h2 class="section-title"><i class="fas fa-star"></i> Рецензии читателей
+        <% if (reviewsPagination.totalReviews > 0) { %>
+          <span class="rating-count">(<%= reviewsPagination.totalReviews %>)</span>
+        <% } %>
+      </h2>
+      <% if (user && userReview) { %>
+        <a href="/reviews/new/<%= book.id %>" class="section-link">Написать ещё? <i class="fas fa-pen"></i></a>
       <% } %>
-    </h3>
+    </div>
     
     <% if (reviews.length > 0) { %>
       <div class="reviews-list">
-        <% reviews.forEach(review => { %>
-          <div class="review-card" data-review-id="<%= review.id %>">
+        <% reviews.forEach((review, i) => { %>
+          <article class="review-card" data-review-id="<%= review.id %>" data-reveal style="--reveal-delay: <%= Math.min(i * 0.05, 0.3) %>s">
             <div class="review-header">
               <div class="reviewer-info">
-                <img src="<%= review.user.avatarUrl || '/images/avatars/default-avatar.png' %>" alt="<%= review.user.name %>" class="reviewer-avatar">
+                <img src="<%= review.user.avatarUrl || '/images/avatars/default-avatar.png' %>" alt="<%= review.user.name %>" class="reviewer-avatar" loading="lazy">
                 <div>
                   <span class="reviewer-name"><%= review.user.name %></span>
                   <% if (!review.is_moderated) { %>
@@ -168,8 +187,8 @@
                 </div>
               </div>
               <div class="review-rating">
-                <% for(let i = 1; i <= 5; i++) { %>
-                  <% if (i <= review.rating) { %>
+                <% for(let s = 1; s <= 5; s++) { %>
+                  <% if (s <= review.rating) { %>
                     <i class="fas fa-star"></i>
                   <% } else { %>
                     <i class="far fa-star"></i>
@@ -177,7 +196,7 @@
                 <% } %>
               </div>
               <span class="review-date">
-                <i class="far fa-calendar-alt"></i> <%= new Date(review.createdAt).toLocaleDateString('ru-RU') %>
+                <i class="far fa-calendar"></i> <%= new Date(review.createdAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) %>
               </span>
             </div>
             
@@ -216,7 +235,7 @@
                       <i class="fas fa-edit"></i> Редактировать
                     </a>
                     <form action="/reviews/<%= review.id %>?_method=DELETE" method="POST" class="inline-form">
-        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+                      <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
                       <button type="submit" class="review-action-btn delete-review-btn" onclick="return confirm('Удалить рецензию?')">
                         <i class="fas fa-trash"></i> Удалить
                       </button>
@@ -232,7 +251,7 @@
                     <i class="fas fa-edit"></i> Редактировать
                   </a>
                   <form action="/reviews/<%= review.id %>?_method=DELETE" method="POST" class="inline-form">
-        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+                    <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
                     <button type="submit" class="review-action-btn delete-review-btn" onclick="return confirm('Удалить рецензию?')">
                       <i class="fas fa-trash"></i> Удалить
                     </button>
@@ -240,7 +259,7 @@
                 </div>
               </div>
             <% } %>
-          </div>
+          </article>
         <% }) %>
       </div>
       <% if (reviewsPagination.totalPages > 1) { %>
@@ -266,7 +285,7 @@
       <% } %>
     <% } else { %>
       <div class="no-reviews">
-        <i class="fas fa-star fa-3x"></i>
+        <i class="fas fa-star fa-2x"></i>
         <p>Пока нет рецензий. Будьте первым, кто поделится мнением!</p>
         <% if (user) { %>
           <a href="/reviews/new/<%= book.id %>" class="btn btn-primary">
@@ -280,608 +299,71 @@
   <!-- Похожие книги -->
   <% if (similarBooks && similarBooks.length > 0) { %>
     <div class="similar-books">
-      <h3><i class="fas fa-bookmark"></i> Похожие книги</h3>
-      <div class="books-grid">
-        <% similarBooks.forEach(book => { %>
-          <div class="book-card small">
-            <a href="/books/<%= book.id %>" class="book-link">
-              <div class="book-cover">
-                <img src="<%= book.coverUrl || '/images/covers/default-book-cover.jpg' %>" alt="<%= book.title %>">
-              </div>
-              <div class="book-info">
-                <h4 class="book-title"><%= book.title %></h4>
-                <p class="book-author"><%= book.author %></p>
-                <div class="book-rating">
-                  <% if (book.averageRating > 0) { %>
-                    <span class="rating-value"><%= book.averageRating %> <i class="fas fa-star"></i></span>
-                  <% } %>
-                </div>
-              </div>
-            </a>
-          </div>
+      <div class="section-head">
+        <h2 class="section-title"><i class="fas fa-bookmark"></i> Похожие книги</h2>
+      </div>
+      <div class="books-row">
+        <% similarBooks.forEach(similarBook => { %>
+          <%- include('../partials/book-card', { book: similarBook }) %>
         <% }) %>
       </div>
     </div>
   <% } %>
 </div>
 
-<style>
-  /* ===== ОСНОВНЫЕ СТИЛИ СТРАНИЦЫ ===== */
-  .book-page {
-    background: rgba(255, 255, 255, 0.1);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: var(--radius-lg);
-    padding: 2rem;
-    margin: 2rem 0;
-    color: white;
-  }
-  
-  .book-main {
-    display: grid;
-    grid-template-columns: 300px 1fr;
-    gap: 2rem;
-    margin-bottom: 3rem;
-  }
-  
-  .book-cover-large {
-    border-radius: var(--radius-lg);
-    overflow: hidden;
-    box-shadow: var(--shadow-xl);
-  }
-  
-  .book-cover-large img {
-    width: 100%;
-    height: auto;
-    display: block;
-  }
-  
-  .book-details h1 {
-    font-size: 2.5rem;
-    margin-bottom: 0.5rem;
-  }
-  
-  .book-details h2 {
-    font-size: 1.5rem;
-    opacity: 0.9;
-    margin-bottom: 1rem;
-    font-weight: 400;
-  }
-  
-  .book-meta-large {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1.5rem;
-    margin-bottom: 2rem;
-    padding: 1rem 0;
-    border-top: 1px solid rgba(255, 255, 255, 0.2);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
-  }
-  
-  .book-meta-large span {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-  
-  /* ===== НОВЫЙ БЛОК С РЕЙТИНГОМ ===== */
-  .book-rating-section {
-    background: rgba(0, 0, 0, 0.2);
-    border-radius: var(--radius-lg);
-    padding: 1.5rem;
-    margin: 1.5rem 0;
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 2rem;
-    align-items: center;
-  }
-  
-  .rating-main {
-    text-align: center;
-    min-width: 150px;
-  }
-  
-  .rating-number {
-    font-size: 3.5rem;
-    font-weight: 700;
-    color: #fbbf24;
-    line-height: 1;
-  }
-  
-  .rating-number small {
-    font-size: 1.2rem;
-    color: rgba(255, 255, 255, 0.5);
-  }
-  
-  .rating-stars-large {
-    font-size: 1.3rem;
-    color: #fbbf24;
-    margin: 0.5rem 0;
-  }
-  
-  .rating-count {
-    font-size: 0.9rem;
-    opacity: 0.8;
-  }
-  
-  .rating-distribution {
-    flex: 1;
-  }
-  
-  .rating-row {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    margin-bottom: 0.5rem;
-  }
-  
-  .rating-label {
-    width: 40px;
-    font-size: 0.9rem;
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-  }
-  
-  .rating-label i {
-    color: #fbbf24;
-    font-size: 0.8rem;
-  }
-  
-  .rating-bar-container {
-    flex: 1;
-    height: 8px;
-    background: rgba(255, 255, 255, 0.2);
-    border-radius: 4px;
-    overflow: hidden;
-  }
-  
-  .rating-bar {
-    height: 100%;
-    background: linear-gradient(90deg, #fbbf24, #f59e0b);
-    border-radius: 4px;
-    transition: width 0.3s;
-  }
-  
-  .rating-value {
-    width: 80px;
-    font-size: 0.85rem;
-    opacity: 0.8;
-  }
-  
-  /* ===== ДЕЙСТВИЯ С КНИГОЙ ===== */
-  .book-actions {
-    display: flex;
-    gap: 1rem;
-    margin-bottom: 1rem;
-    flex-wrap: wrap;
-  }
-  
-  .book-status-message {
-    background: rgba(255, 255, 255, 0.1);
-    padding: 0.75rem 1rem;
-    border-radius: var(--radius);
-    margin-bottom: 1.5rem;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    border-left: 4px solid var(--success);
-  }
-  
-  .write-review-btn {
-    margin: 1.5rem 0;
-  }
-  
-  .login-to-action {
-    background: rgba(255, 255, 255, 0.1);
-    padding: 1rem;
-    border-radius: var(--radius);
-    margin: 1.5rem 0;
-  }
-  
-  .login-to-action a {
-    color: white;
-    font-weight: 600;
-    text-decoration: underline;
-  }
-  
-  /* ===== АННОТАЦИЯ ===== */
-  .book-description {
-    margin-top: 2rem;
-  }
-  
-  .book-description h3 {
-    margin-bottom: 1rem;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-  
-  .book-description p {
-    line-height: 1.8;
-    opacity: 0.9;
-  }
-  
-  /* ===== РЕЦЕНЗИИ ===== */
-  .book-reviews {
-    margin-top: 3rem;
-  }
-  
-  .book-reviews h3 {
-    font-size: 1.8rem;
-    margin-bottom: 2rem;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-  
-  .reviews-count {
-    font-size: 1.2rem;
-    opacity: 0.7;
-  }
-  
-  .reviews-list {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-  }
-  
-  .review-card {
-    background: rgba(0, 0, 0, 0.3);
-    border-radius: var(--radius-lg);
-    padding: 1.5rem;
-    transition: var(--transition);
-  }
-  
-  .review-card:hover {
-    transform: translateX(10px);
-    background: rgba(0, 0, 0, 0.4);
-  }
-  
-  .review-header {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    margin-bottom: 1rem;
-    flex-wrap: wrap;
-  }
-  
-  .reviewer-info {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    flex: 1;
-  }
-  
-  .reviewer-avatar {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    object-fit: cover;
-  }
-  
-  .reviewer-name {
-    font-weight: 600;
-  }
-  
-  .review-badge {
-    display: inline-block;
-    padding: 0.2rem 0.5rem;
-    border-radius: var(--radius-sm);
-    font-size: 0.75rem;
-    font-weight: 500;
-    margin-left: 0.5rem;
-  }
-  
-  .review-badge.pending {
-    background: #f59e0b;
-    color: white;
-  }
-  
-  .review-rating {
-    display: flex;
-    gap: 0.25rem;
-    color: #fbbf24;
-  }
-  
-  .review-date {
-    font-size: 0.9rem;
-    opacity: 0.7;
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-  }
-  
-  .review-content {
-    margin-bottom: 1rem;
-    line-height: 1.8;
-  }
-
-  .read-more-block {
-    margin-top: 0.5rem;
-  }
-
-  .read-more-block summary {
-    color: #fbbf24;
-    cursor: pointer;
-    font-weight: 700;
-  }
-
-  .read-more-block p {
-    margin-top: 0.5rem;
-  }
-
-  .reviews-pagination {
-    margin-top: 1.5rem;
-  }
-  
-  .review-footer {
-    display: flex;
-    gap: 1rem;
-    align-items: center;
-    flex-wrap: wrap;
-  }
-  
-  .btn-like,
-  .btn-dislike {
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    padding: 0.5rem 1rem;
-    border-radius: var(--radius);
-    color: white;
-    cursor: pointer;
-    transition: var(--transition);
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-  
-  .btn-like:hover {
-    background: var(--success);
-  }
-  
-  .btn-dislike:hover {
-    background: var(--danger);
-  }
-  
-  .btn-like.active {
-    background: var(--success);
-    border-color: var(--success);
-  }
-  
-  .btn-dislike.active {
-    background: var(--danger);
-    border-color: var(--danger);
-  }
-  
-  .review-owner-actions {
-    display: flex;
-    gap: 0.6rem;
-    margin-left: auto;
-    flex-wrap: wrap;
-  }
-
-  .review-action-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.45rem;
-    min-width: 132px;
-    min-height: 40px;
-    padding: 0.55rem 0.9rem;
-    border-radius: var(--radius);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    font-size: 0.9rem;
-    font-weight: 700;
-    font-family: inherit;
-    line-height: 1.2;
-    text-decoration: none;
-    color: white;
-    cursor: pointer;
-    transition: var(--transition);
-  }
-
-  .edit-review-btn {
-    background: rgba(59, 130, 246, 0.24);
-    border-color: rgba(59, 130, 246, 0.42);
-    color: #bfdbfe;
-  }
-
-  .delete-review-btn {
-    background: rgba(239, 68, 68, 0.24);
-    border-color: rgba(239, 68, 68, 0.42);
-    color: #fecaca;
-  }
-
-  .review-action-btn:hover {
-    transform: translateY(-2px);
-    color: white;
-  }
-
-  .edit-review-btn:hover {
-    background: #3b82f6;
-    border-color: #3b82f6;
-  }
-
-  .delete-review-btn:hover {
-    background: #ef4444;
-    border-color: #ef4444;
-  }
-  
-  .moderation-message {
-    color: #f59e0b;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-  
-  .no-reviews {
-    text-align: center;
-    padding: 3rem;
-    background: rgba(0, 0, 0, 0.2);
-    border-radius: var(--radius-lg);
-  }
-  
-  .no-reviews i {
-    opacity: 0.5;
-    margin-bottom: 1rem;
-  }
-  
-  .no-reviews p {
-    margin-bottom: 1.5rem;
-    font-size: 1.1rem;
-  }
-  
-  .inline-form {
-    display: inline;
-  }
-  
-  /* ===== ПОХОЖИЕ КНИГИ ===== */
-  .similar-books {
-    margin-top: 3rem;
-  }
-  
-  .similar-books h3 {
-    font-size: 1.5rem;
-    margin-bottom: 1.5rem;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-  
-  .books-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 1rem;
-  }
-  
-  .book-card.small .book-cover {
-    height: 180px;
-  }
-  
-  .book-card.small .book-title {
-    font-size: 0.9rem;
-  }
-  
-  .book-card.small .book-author {
-    font-size: 0.8rem;
-  }
-  
-  /* ===== АДАПТИВНОСТЬ ===== */
-  @media (max-width: 768px) {
-    .book-main {
-      grid-template-columns: 1fr;
-    }
-    
-    .book-cover-large {
-      max-width: 250px;
-      margin: 0 auto;
-    }
-    
-    .book-actions {
-      flex-direction: column;
-    }
-    
-    .review-header {
-      flex-direction: column;
-      align-items: flex-start;
-    }
-    
-    .review-owner-actions {
-      margin-left: 0;
-      width: 100%;
-    }
-
-    .review-owner-actions .inline-form,
-    .review-action-btn {
-      width: 100%;
-    }
-    
-    .book-rating-section {
-      grid-template-columns: 1fr;
-      gap: 1rem;
-    }
-    
-    .rating-row {
-      flex-wrap: wrap;
-    }
-    
-    .rating-value {
-      width: auto;
-    }
-
-    .similar-books .books-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0.75rem;
-    }
-
-    .book-card.small .book-cover {
-      height: 150px;
-    }
-
-    .book-card.small .book-info {
-      padding: 0.65rem;
-    }
-
-    .book-card.small .book-title {
-      font-size: 0.85rem;
-      -webkit-line-clamp: 2;
-    }
-
-    .book-card.small .book-author {
-      font-size: 0.75rem;
-      margin-bottom: 0.3rem;
-    }
-
-    .book-card.small .book-rating {
-      justify-content: center;
-      gap: 0.3rem;
-    }
-  }
-</style>
-
 <script>
   const isAuthorized = <%= user ? 'true' : 'false' %>;
+  const csrfTokenMeta = document.querySelector('meta[name="csrf-token"]');
+  const CSRF = csrfTokenMeta ? csrfTokenMeta.content : '';
 
-  // Обработка кнопок "Хочу прочитать" и т.д.
-  document.querySelectorAll('.book-actions .btn').forEach(button => {
+  // Кнопки полки: оптимистичный UI + запрос, без перезагрузки страницы
+  document.querySelectorAll('.shelf-buttons .shelf-btn').forEach(button => {
     button.addEventListener('click', async function() {
       const bookId = this.dataset.bookId;
       const status = this.dataset.status;
-      
+      const wasActive = this.classList.contains('is-active');
+
       try {
         const response = await fetch('/profile/books/status', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
+            'X-CSRF-Token': CSRF
           },
           body: JSON.stringify({ book_id: bookId, status })
         });
-        
-        if (response.ok) {
-          // Обновляем стили кнопок
-          document.querySelectorAll('.book-actions .btn').forEach(btn => {
-            btn.classList.remove('btn-primary');
+
+        if (!response.ok) {
+          let message = 'Ошибка при сохранении';
+          try { message = (await response.json()).error || message; } catch (e) {}
+          alert(message);
+          return;
+        }
+
+        const buttons = document.querySelectorAll('.shelf-buttons .shelf-btn');
+        if (wasActive) {
+          // Повторное нажатие — снять статус (полка обновится после перезагрузки)
+          this.classList.remove('btn-primary', 'is-active');
+          this.classList.add('btn-outline');
+          const msg = document.getElementById('book-status-message');
+          if (msg) msg.remove();
+        } else {
+          buttons.forEach(btn => {
+            btn.classList.remove('btn-primary', 'is-active');
             btn.classList.add('btn-outline');
           });
-          
           this.classList.remove('btn-outline');
-          this.classList.add('btn-primary');
-          
-          // Обновляем сообщение о статусе
-          location.reload(); // Простой способ - перезагрузить страницу
-        } else {
-          alert('Ошибка при сохранении');
+          this.classList.add('btn-primary', 'is-active');
+          setTimeout(() => window.location.reload(), 350);
         }
       } catch (error) {
-        console.error('Error:', error);
+        console.error('Ошибка полки:', error);
+        alert('Ошибка соединения');
       }
     });
   });
   
-  // Обработка лайков рецензий
+  // Лайки и дизлайки рецензий
   document.querySelectorAll('.btn-like, .btn-dislike').forEach(button => {
     button.addEventListener('click', async function() {
       const reviewId = this.dataset.reviewId;
@@ -897,38 +379,31 @@
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
+            'X-CSRF-Token': CSRF
           },
           body: JSON.stringify({ type: type })
         });
         
         if (response.ok) {
           const data = await response.json();
-          
-          // Находим карточку рецензии
           const reviewCard = this.closest('.review-card');
           
-          // Обновляем счётчики
           reviewCard.querySelector('.likes-count').textContent = data.likes;
           reviewCard.querySelector('.dislikes-count').textContent = data.dislikes;
           
-          // Обновляем классы активных кнопок
           const likeBtn = reviewCard.querySelector('.btn-like');
           const dislikeBtn = reviewCard.querySelector('.btn-dislike');
           
           if (likeBtn) {
             likeBtn.classList.remove('active');
-            const likeIcon = likeBtn.querySelector('i');
-            likeIcon.className = 'far fa-thumbs-up';
+            likeBtn.querySelector('i').className = 'far fa-thumbs-up';
           }
           
           if (dislikeBtn) {
             dislikeBtn.classList.remove('active');
-            const dislikeIcon = dislikeBtn.querySelector('i');
-            dislikeIcon.className = 'far fa-thumbs-down';
+            dislikeBtn.querySelector('i').className = 'far fa-thumbs-down';
           }
           
-          // Активируем нужную кнопку
           if (data.userReaction === 'like') {
             likeBtn.classList.add('active');
             likeBtn.querySelector('i').className = 'fas fa-thumbs-up';
@@ -936,7 +411,6 @@
             dislikeBtn.classList.add('active');
             dislikeBtn.querySelector('i').className = 'fas fa-thumbs-down';
           }
-          
         } else {
           const error = await response.json();
           alert(error.error || 'Ошибка при оценке');
@@ -945,5 +419,15 @@
         console.error('Error:', error);
       }
     });
+  });
+
+  // Шаринг ВКонтакте
+  document.getElementById('vk-share-btn')?.addEventListener('click', function () {
+    const title = this.dataset.title || 'Интересная книга на Книгоманах';
+    const url = this.dataset.url || window.location.href;
+    const shareUrl = 'https://vk.com/share.php?url=' + encodeURIComponent(url) +
+      '&title=' + encodeURIComponent(title) +
+      '&image=' + encodeURIComponent(document.querySelector('.book-cover-large img')?.src || '');
+    window.open(shareUrl, '_blank', 'width=640,height=480,noopener');
   });
 </script>

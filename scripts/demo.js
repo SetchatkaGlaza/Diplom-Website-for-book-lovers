@@ -1,0 +1,207 @@
+/**
+ * Демо-режим «Книгоманы»: полный сайт на базе в памяти (pg-mem).
+ * Запуск: npm run demo (или DEMO_MODE=true node scripts/demo.js)
+ * Данные демо создаются заново при каждом запуске. Продакшен не затрагивается.
+ */
+process.env.DEMO_MODE = 'true';
+process.env.NODE_ENV = process.env.NODE_ENV || 'development';
+process.env.DB_SYNC_ALTER = 'false';
+process.env.SKIP_RATING_BACKFILL = 'true';
+process.env.SESSION_SECRET = process.env.SESSION_SECRET || 'demo-secret-key-change-me-please';
+
+// pg-mem не поддерживает ENUM-колонки и JSONB Sequelize — на лету заменяем на STRING/JSON.
+// Патч применяется ДО загрузки моделей, поэтому models/ остаются нетронутыми.
+const { DataTypes } = require('sequelize');
+DataTypes.ENUM = function pgmemStringEnum(...values) {
+  // Обычный STRING-тип с сохранёнными допустимыми значениями (для валидации в приложении)
+  const instance = new DataTypes.STRING();
+  instance._pgmemEnumValues = values;
+  return instance;
+};
+DataTypes.JSONB = DataTypes.JSON;
+
+const bcrypt = require('bcrypt');
+const sequelize = require('../config/database');
+const {
+  User, Genre, Book, Review, UserBook,
+  ForumCategory, ForumTopic, ForumPost
+} = require('../models');
+const { recalcBookRating } = require('../services/bookStats');
+
+const GENRES = ['Классика', 'Фантастика', 'Фэнтези', 'Детектив', 'Роман', 'Психология', 'Приключения', 'Ужасы'];
+
+const BOOKS = [
+  { title: 'Война и мир', author: 'Лев Толстой', genre: 'Классика', year: 1869, pages: 1225, publisher: 'Эксмо', description: 'Роман-эпопея Льва Толстого, описывающий русское общество в эпоху войн против Наполеона. Четыре тома переплетают судьбы более чем пятисот героев — от императоров до простых солдат. Это история о любви, долге, чести и поиске смысла жизни.' },
+  { title: 'Преступление и наказание', author: 'Фёдор Достоевский', genre: 'Классика', year: 1866, pages: 671, publisher: 'Азбука', description: 'Родион Раскольников, бывший студент, придумывает теорию о «праве сильных» и решается на убийство. Роман о цене преступления, муках совести и возможности искупления.' },
+  { title: 'Мастер и Маргарита', author: 'Михаил Булгаков', genre: 'Фантастика', year: 1967, pages: 384, publisher: 'АСТ', description: 'Визит Воланда и его свиты в Москву 1930-х годов, история Мастера и его романа о Понтии Пилате. Самый загадочный и любимый читателями роман русской литературы XX века.' },
+  { title: 'Дюна', author: 'Фрэнк Герберт', genre: 'Фантастика', year: 1965, pages: 704, publisher: 'АСТ', description: 'Планета Арракис — единственный источник самой ценной субстанции во вселенной. Политические интриги великих домов, экология пустыни и пробуждение Пола Атрейдеса.' },
+  { title: '1984', author: 'Джордж Оруэлл', genre: 'Фантастика', year: 1949, pages: 328, publisher: 'АСТ', description: 'Тоталитарное государство Океания, где Большой Брат следит за каждым. Уинстон Смит пытается сохранить свободу мысли в мире переписанной истории и новояза.' },
+  { title: 'Граф Монте-Кристо', author: 'Александр Дюма', genre: 'Приключения', year: 1844, pages: 1276, publisher: 'Азбука', description: 'Эдмон Дантес несправедливо осуждён в день свадьбы. Побег из замка Иф, сокровища острова Монте-Кристо и великолепный план возмездия обидчикам.' },
+  { title: 'Гордость и предубеждение', author: 'Джейн Остин', genre: 'Роман', year: 1813, pages: 432, publisher: 'Азбука', description: 'Элизабет Беннет и мистер Дарси — история о том, как гордость и предубеждение мешают двум умным людям признаться в любви. Классическая английская комедия нравов.' },
+  { title: 'Евгений Онегин', author: 'Александр Пушкин', genre: 'Классика', year: 1833, pages: 320, publisher: 'Эксмо', description: '«Энциклопедия русской жизни» — роман в стихах о светском денди Онегине, Татьяне, её письме и роковой дуэли.' },
+  { title: 'Три товарища', author: 'Эрих Мария Ремарк', genre: 'Роман', year: 1936, pages: 416, publisher: 'АСТ', description: 'Германия 1920-х. Три фронтовых товарища держатся друг за друга среди безработицы и хаоса. История дружбы, любви и трагедии ремарковского поколения.' },
+  { title: 'Властелин колец', author: 'Джон Толкин', genre: 'Фэнтези', year: 1954, pages: 1216, publisher: 'АСТ', description: 'Хоббит Фродо должен унести Кольцо Всевластия в Мордор и уничтожить его. Эпическое путешествие, изменившее жанр фэнтези навсегда.' },
+  { title: 'Гарри Поттер и философский камень', author: 'Джоан Роулинг', genre: 'Фэнтези', year: 1997, pages: 432, publisher: 'Росмэн', description: 'Мальчик, выживший после смертельного заклятия, узнаёт, что он волшебник. Первый год в Хогвартсе, дружба, квиддич и тайна философского камня.' },
+  { title: 'Игра престолов', author: 'Джордж Мартин', genre: 'Фэнтези', year: 1996, pages: 835, publisher: 'АСТ', description: 'Зима близко. Борьба знатных домов Вестероса за Железный трон на фоне пробуждения древней угрозы за Стеной.' },
+  { title: 'Этюд в багровых тонах', author: 'Артур Конан Дойл', genre: 'Детектив', year: 1887, pages: 256, publisher: 'Азбука', description: 'Первое дело Шерлока Холмса. Знакомство доктора Ватсона с гениальным сыщиком и загадочное убийство в пустом доме на Брикстон-роуд.' },
+  { title: 'Десять негритят', author: 'Агата Кристи', genre: 'Детектив', year: 1939, pages: 272, publisher: 'Эксмо', description: 'Десять незнакомцев приглашены на уединённый остров. Один за другим они погибают в соответствии с мрачной детской считалкой. Лучший детектив всех времён.' },
+  { title: 'Психология влияния', author: 'Роберт Чалдини', genre: 'Психология', year: 1984, pages: 416, publisher: 'Питер', description: 'Почему мы говорим «да»? Классическая работа о шести принципах убеждения: взаимности, дефиците, авторитете, последовательности, симпатии и социальном доказательстве.' },
+  { title: 'Атомные привычки', author: 'Джеймс Клир', genre: 'Психология', year: 2018, pages: 320, publisher: 'Альпина', description: 'Как маленькие ежедневные изменения дают огромные результаты на дистанции. Практическая система формирования хороших привычек и искоренения плохих.' },
+  { title: 'Оно', author: 'Стивен Кинг', genre: 'Ужасы', year: 1986, pages: 1248, publisher: 'АСТ', description: 'Городок Дерри, штат Мэн. Каждые двадцать семь лет пробуждается древнее зло, принимающее облик страхов детей. Семь друзей против вечного кошмара.' },
+  { title: 'Дракула', author: 'Брэм Стокер', genre: 'Ужасы', year: 1897, pages: 418, publisher: 'Азбука', description: 'Эпистолярный роман, породивший весь жанр вампирской литературы. Граф Дракула пересекает океан, а Джонатан Харкер и его друзья бросают ему вызов.' },
+  { title: 'Остров сокровищ', author: 'Роберт Стивенсон', genre: 'Приключения', year: 1883, pages: 288, publisher: 'Эксмо', description: 'Джим Хокинс находит карту сокровищ капитана Флинта. Наём корабля, фальшивая команда, Одноногий Сильвер и «пятнадцать человек на сундук мертвеца».' },
+  { title: 'Анна Каренина', author: 'Лев Толстой', genre: 'Классика', year: 1878, pages: 864, publisher: 'Эксмо', description: '«Все счастливые семьи похожи друг на друга...» Трагедия Анны, бросившей всё ради любви, и параллельная линия любви Левина и Кити.' }
+];
+
+const CATEGORIES = [
+  { name: 'Обсуждение книг', description: 'Обсуждаем прочитанное и делимся впечатлениями', icon: 'fa-book' },
+  { name: 'Рекомендации', description: 'Советуем книги друг другу', icon: 'fa-star' },
+  { name: 'Книжный клуб', description: 'Книга месяца и совместное чтение', icon: 'fa-users' },
+  { name: 'Вопросы и помощь', description: 'Спрашиваем и отвечаем', icon: 'fa-circle-question' }
+];
+
+const REVIEWS = [
+  { book: 'Война и мир', email: 'user@test.ru', rating: 5, content: 'Великолепный роман, который стоит прочитать каждому. Толстой мастерски переплетает сотни судеб, а сцены Бородинского сражения просто завораживают. Да, объём пугает, но история того стоит!' },
+  { book: 'Война и мир', email: 'user2@test.ru', rating: 4, content: 'Масштабно, глубоко, местами тяжело из-за философских отступлений. Семейные линии Болконских и Ростовых — лучшее, что есть в русской прозе.' },
+  { book: 'Война и мир', email: 'mod@test.ru', rating: 5, content: 'Перечитываю третий раз и каждый раз нахожу новое. Князь Андрей и небо Аустерлица — сцена, которую помнишь всю жизнь.' },
+  { book: 'Мастер и Маргарита', email: 'user@test.ru', rating: 5, content: '«Рукописи не горят» — фраза, ставшая частью нашей жизни. Воланд и его свита, бал сатаны, линия Пилата — роман-парадокс, который невозможно забыть.' },
+  { book: 'Мастер и Маргарита', email: 'user2@test.ru', rating: 5, content: 'Читала в школе, перечитала во взрослом возрасте — это две разные книги. В 30+ понимаешь про любовь и покой совсем другое.' },
+  { book: 'Мастер и Маргарита', email: 'mod@test.ru', rating: 4, content: 'Московские главы смешнее и живее ершалаимских, но вместе они — гениальный целостный организм.' },
+  { book: 'Дюна', email: 'user2@test.ru', rating: 5, content: 'Мир настолько детально продуман, что веришь в каждый песчаник Арракиса. Политика, религия, экология — фантастика уровня взрослой литературы.' },
+  { book: 'Дюна', email: 'user@test.ru', rating: 4, content: 'Первые сто страниц тяжёлые — столько терминов и названий. Но потом не оторваться. Читайте продолжение только после первого.' },
+  { book: '1984', email: 'mod@test.ru', rating: 5, content: 'Пронзительно актуально и сегодня. Двойное мышление, новояз, телекраны — Оруэлл предупреждал. Каждый должен прочитать.' },
+  { book: 'Десять негритят', email: 'user@test.ru', rating: 5, content: 'Лучший детектив Агаты Кристи. Атмосфера безысходности накапливается с каждой главой, а финал переворачивает всё с ног на голову.' },
+  { book: 'Психология влияния', email: 'user2@test.ru', rating: 4, content: 'Каждый принцип подтверждён экспериментами. После книги ловишь себя на том, что видишь манипуляции в каждом рекламном ролике.' },
+  { book: 'Атомные привычки', email: 'user@test.ru', rating: 5, content: 'Практичная книга без воды. Правило двух минут и привязка привычек реально работают — уже месяц держусь нового режима.' },
+  { book: 'Три товарища', email: 'user2@test.ru', rating: 5, content: 'Плакала над финалом. Ремарк пишет о дружбе и любви так, как больше не пишет никто. «Мы не будем об этом вспоминать» — а помнишь всегда.' },
+  { book: 'Оно', email: 'mod@test.ru', rating: 4, content: 'Кинг на пике формы: детство, дружба, страхи, маленький город с большим кошмаром. Объём огромный, но страницы летят.' },
+  { book: 'Гордость и предубеждение', email: 'user@test.ru', rating: 5, content: 'Ум и ирония Остина безупречны. Дарси — эталон книжного героя. Читается на одном дыхании, хотя ей двести лет.' }
+];
+
+const TOPICS = [
+  { category: 'Обсуждение книг', email: 'user@test.ru', title: 'Классика, которую правда стоит перечитать во взрослом возрасте', content: 'Недавно перечитала «Войну и мир» — в 15 лет казалась скучной, а теперь не могу оторваться. Какая классика изменилась для вас с возрастом?', posts: ['Согласен! «Преступление и наказание» в школе — пытка, в 30 — шедевр.', '«Мастер и Маргарита» тоже так работает. Две книги в одной.'] },
+  { category: 'Рекомендации', email: 'user2@test.ru', title: 'Что почитать после «Дюны»?', content: 'Закончил первую книгу Герберта, хочу ещё подобной космической политики. Советы?', posts: ['Цикл «Основание» Азимова — в ту же лигу.', '«Гиперион» Симмонса, однозначно.'] },
+  { category: 'Книжный клуб', email: 'mod@test.ru', title: 'Книга месяца: выбираем декабрьское чтение', content: 'Предлагаю варианты: «Оно» Кинга, «Граф Монте-Кристо» или «Атомные привычки». Голосуем в комментариях!', posts: ['Голосую за Монте-Кристо, давно хотел.', 'Оно! Хочется зимнего хоррора.'] },
+  { category: 'Вопросы и помощь', email: 'user@test.ru', title: 'Как ведёте списки прочитанного?', content: 'Пользуюсь полкой на сайте — удобно ставить статусы и оценки. Кто как трекает чтение?', posts: ['Тоже полкой здесь, плюс бумажный дневник чтения.'] }
+];
+
+const USERBOOKS = [
+  { email: 'user@test.ru', book: 'Три товарища', status: 'reading' },
+  { email: 'user@test.ru', book: 'Психология влияния', status: 'read' },
+  { email: 'user@test.ru', book: 'Дюна', status: 'want_to_read' },
+  { email: 'user2@test.ru', book: 'Игра престолов', status: 'reading' },
+  { email: 'user2@test.ru', book: 'Оно', status: 'read' }
+];
+
+async function seed() {
+  await sequelize.authenticate();
+  await sequelize.sync({ force: true });
+  console.log('Демо-база создана в памяти (pg-mem).');
+
+  const hash = await bcrypt.hash('password123', 10);
+
+  const admin = await User.create({ name: 'Администратор', email: 'admin@test.ru', password_hash: hash, role: 'admin', views_count: 0 });
+  const mod = await User.create({ name: 'Модератор Мария', email: 'mod@test.ru', password_hash: hash, role: 'moderator' });
+  const user = await User.create({ name: 'Читатель Валера', email: 'user@test.ru', password_hash: hash, role: 'user' });
+  const user2 = await User.create({ name: 'Читатель Аня', email: 'user2@test.ru', password_hash: hash, role: 'user' });
+
+  const genreByName = {};
+  for (const name of GENRES) {
+    genreByName[name] = await Genre.create({ name });
+  }
+
+  const covers = ['cover1.jpg', 'cover2.jpg', 'cover3.jpg', 'cover4.jpg'];
+  const bookByTitle = {};
+  let idx = 0;
+  for (const data of BOOKS) {
+    bookByTitle[data.title] = await Book.create({
+      title: data.title,
+      author: data.author,
+      genre_id: genreByName[data.genre].id,
+      year: data.year,
+      pages: data.pages,
+      publisher: data.publisher,
+      description: data.description,
+      cover_image: 'default-book-cover.jpg',
+      views_count: 150 + ((idx * 37) % 320)
+    });
+    idx += 1;
+  }
+
+  const userByEmail = { 'admin@test.ru': admin, 'mod@test.ru': mod, 'user@test.ru': user, 'user2@test.ru': user2 };
+
+  for (const r of REVIEWS) {
+    await Review.create({
+      user_id: userByEmail[r.email].id,
+      book_id: bookByTitle[r.book].id,
+      rating: r.rating,
+      content: r.content,
+      likes_count: Math.floor(Math.random() * 12),
+      dislikes_count: Math.floor(Math.random() * 3),
+      is_moderated: true
+    });
+  }
+
+  for (const ub of USERBOOKS) {
+    await UserBook.create({
+      user_id: userByEmail[ub.email].id,
+      book_id: bookByTitle[ub.book].id,
+      status: ub.status
+    });
+  }
+
+  let catIdx = 0;
+  const catByName = {};
+  for (const cat of CATEGORIES) {
+    catByName[cat.name] = await ForumCategory.create({ ...cat, sort_order: catIdx, created_by: admin.id });
+    catIdx += 1;
+  }
+
+  let topicId = 1;
+  for (const t of TOPICS) {
+    const author = userByEmail[t.email];
+    const topic = await ForumTopic.create({
+      category_id: catByName[t.category].id,
+      user_id: author.id,
+      title: t.title,
+      slug: 'demo-topic-' + topicId,
+      content: t.content,
+      is_moderated: true,
+      views: 40 + topicId * 17,
+      replies_count: t.posts.length,
+      last_reply_at: new Date(),
+      last_reply_user_id: user.id
+    });
+    for (const [pi, content] of t.posts.entries()) {
+      await ForumPost.create({
+        topic_id: topic.id,
+        user_id: pi % 2 === 0 ? user2.id : mod.id,
+        content,
+        is_moderated: true
+      });
+    }
+    topicId += 1;
+  }
+
+  // Пересчитать денормализованные рейтинги после сидирования
+  for (const book of Object.values(bookByTitle)) {
+    await recalcBookRating(book.id);
+  }
+
+  console.log('Демо-данные готовы: 4 пользователя, 8 жанров, 20 книг, рецензии, полки, форум.');
+  console.log('Тестовые аккаунты (пароль password123):');
+  console.log('  admin@test.ru — администратор');
+  console.log('  mod@test.ru   — модератор');
+  console.log('  user@test.ru  — читатель');
+  console.log('  user2@test.ru — читатель 2');
+}
+
+seed()
+  .then(() => {
+    console.log('Запуск сервера...');
+    require('../app.js');
+  })
+  .catch((error) => {
+    console.error('Ошибка демо-запуска:', error);
+    process.exit(1);
+  });

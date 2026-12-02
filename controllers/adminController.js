@@ -1184,21 +1184,22 @@ exports.getStatistics = async (req, res) => {
       limit: 10
     });
     
-    const topRatedBooks = await sequelize.query(`
-      SELECT 
-        b.id,
-        b.title,
-        b.author,
-        b.cover_image,
-        AVG(r.rating) as avg_rating,
-        COUNT(r.id) as reviews_count
-      FROM "Books" b
-      LEFT JOIN "Reviews" r ON b.id = r.book_id AND r.is_moderated = true
-      GROUP BY b.id
-      HAVING COUNT(r.id) >= 3
-      ORDER BY avg_rating DESC
-      LIMIT 10
-    `, { type: sequelize.QueryTypes.SELECT });
+    // Денормализованные рейтинги (Book.average_rating / approved_reviews_count) — без raw-агрегаций.
+    const topRatedRows = await Book.findAll({
+      where: { approved_reviews_count: { [Op.gte]: 3 } },
+      attributes: ['id', 'title', 'author', 'cover_image', 'average_rating', 'approved_reviews_count'],
+      order: [['average_rating', 'DESC'], ['approved_reviews_count', 'DESC']],
+      limit: 10
+    });
+
+    const topRatedBooks = topRatedRows.map((b) => ({
+      id: b.id,
+      title: b.title,
+      author: b.author,
+      cover_image: b.cover_image,
+      avg_rating: Number(b.average_rating || 0).toFixed(1),
+      reviews_count: b.approved_reviews_count
+    }));
     
     const topUsers = await sequelize.query(`
       SELECT 

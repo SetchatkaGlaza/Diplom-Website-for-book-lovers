@@ -3,6 +3,23 @@ const { Sequelize } = require('sequelize');
 const databaseUrl = process.env.DATABASE_URL || process.env.DB_URL;
 const enableSqlLogging = process.env.DB_LOGGING === 'true';
 
+// Демо-режим (npm run demo): pg-mem держит базу в памяти процесса.
+// Подходит для быстрого просмотра сайта без установки PostgreSQL.
+// В продакшене (Railway) не используется.
+if (process.env.DEMO_MODE === 'true') {
+  const { newDb } = require('pg-mem');
+  const memDb = newDb();
+  const pgDriver = memDb.adapters.createPg();
+
+  module.exports = new Sequelize('demo', 'demo', 'demo', {
+    dialect: 'postgres',
+    dialectModule: pgDriver,
+    logging: enableSqlLogging ? console.log : false,
+    pool: { max: 5, min: 0, acquire: 30000, idle: 10000 }
+  });
+  return;
+}
+
 if (databaseUrl) {
   module.exports = new Sequelize(databaseUrl, {
     dialect: 'postgres',

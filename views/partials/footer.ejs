@@ -3,9 +3,9 @@
     <div class="footer-content">
       <div class="footer-section">
         <h3><i class="fas fa-book-open"></i> Книгоманы</h3>
-        <p>Крупнейшее сообщество книголюбов. Найди свою следующую книгу вместе с нами.</p>
+        <p>Сообщество книголюбов: читаем, обсуждаем, ведём полки и открываем лучшие книги вместе.</p>
         <div class="social-links">
-          <a href="https://vk.com/booklovershub" target="_blank" rel="noopener noreferrer" title="VKontakte">
+          <a href="https://vk.ru/booklovershub" target="_blank" rel="noopener noreferrer" title="Сообщество ВКонтакте">
             <i class="fab fa-vk"></i>
           </a>
           <a href="https://github.com/SetchatkaGlaza" target="_blank" rel="noopener noreferrer" title="GitHub">
@@ -15,14 +15,12 @@
       </div>
       
       <div class="footer-section">
-        <h4>Навигация</h4>
+        <h4>Разделы</h4>
         <ul>
           <li><a href="/"><i class="fas fa-chevron-right"></i> Главная</a></li>
           <li><a href="/books"><i class="fas fa-chevron-right"></i> Каталог</a></li>
           <li><a href="/forum"><i class="fas fa-chevron-right"></i> Форум</a></li>
           <li><a href="/about"><i class="fas fa-chevron-right"></i> О проекте</a></li>
-          <li><a href="/faq"><i class="fas fa-chevron-right"></i> FAQ</a></li>
-          <li><a href="/rules"><i class="fas fa-chevron-right"></i> Правила</a></li>
           <li><a href="/contact"><i class="fas fa-chevron-right"></i> Контакты</a></li>
         </ul>
       </div>
@@ -38,17 +36,18 @@
       </div>
       
       <div class="footer-section">
-        <h4>Статистика</h4>
+        <h4>Цифры</h4>
         <div class="footer-stats">
-          <div><i class="fas fa-book"></i> <span class="stat-counter"><%= footerStats.totalBooks.toLocaleString() %></span> книги</div>
-          <div><i class="fas fa-users"></i> <span class="stat-counter"><%= footerStats.totalUsers.toLocaleString() %></span> читателей</div>
-          <div><i class="fas fa-star"></i> <span class="stat-counter"><%= footerStats.totalReviews.toLocaleString() %></span> рецензий</div>
-        </div>
-        <div class="footer-copyright">
-          <p>&copy; 2026 Книгоманы</p>
-          <p>Дипломный проект Валерия Корепина</p>
+          <div><i class="fas fa-book"></i> <span class="stat-counter"><%= footerStats.totalBooks.toLocaleString('ru-RU') %></span> книг</div>
+          <div><i class="fas fa-users"></i> <span class="stat-counter"><%= footerStats.totalUsers.toLocaleString('ru-RU') %></span> читателей</div>
+          <div><i class="fas fa-star"></i> <span class="stat-counter"><%= footerStats.totalReviews.toLocaleString('ru-RU') %></span> рецензий</div>
         </div>
       </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>&copy; <%= new Date().getFullYear() %> Книгоманы — дипломный проект Валерия Корепина</span>
+      <span>Сделано с <i class="fas fa-heart" style="color: var(--accent);"></i> к книгам</span>
     </div>
   </div>
 </footer>

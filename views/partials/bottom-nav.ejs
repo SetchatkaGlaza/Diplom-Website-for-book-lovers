@@ -1,0 +1,10 @@
+<nav class="bottom-nav" aria-label="Мобильная навигация">
+  <a href="/" data-nav="home"><i class="fas fa-house"></i><span>Главная</span></a>
+  <a href="/books" data-nav="books"><i class="fas fa-book"></i><span>Каталог</span></a>
+  <a href="/forum" data-nav="forum"><i class="fas fa-comments"></i><span>Форум</span></a>
+  <% if (user) { %>
+    <a href="/profile" data-nav="profile"><i class="fas fa-user"></i><span>Профиль</span></a>
+  <% } else { %>
+    <a href="/auth/login" data-nav="login"><i class="fas fa-arrow-right-to-bracket"></i><span>Вход</span></a>
+  <% } %>
+</nav>

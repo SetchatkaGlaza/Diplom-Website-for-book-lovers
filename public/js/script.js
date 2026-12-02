@@ -255,3 +255,47 @@ document.addEventListener('DOMContentLoaded', () => {
   applyCatalogView(savedView);
   viewButtons.forEach((button) => button.addEventListener('click', () => applyCatalogView(button.dataset.view)));
 });
+
+/* ===== ФАЗА B: reveal-анимации, нижняя навигация, drawer фильтров ===== */
+(() => {
+  document.addEventListener('DOMContentLoaded', () => {
+    // 1. Появление секций при скролле (IntersectionObserver, один на страницу)
+    const revealElements = document.querySelectorAll('[data-reveal]');
+    if (revealElements.length > 0) {
+      if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('revealed');
+              observer.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+
+        revealElements.forEach((el) => observer.observe(el));
+      } else {
+        revealElements.forEach((el) => el.classList.add('revealed'));
+      }
+    }
+
+    // 2. Активная точка в нижней навигации
+    const path = window.location.pathname;
+    document.querySelectorAll('.bottom-nav a[data-nav]').forEach((link) => {
+      const key = link.dataset.nav;
+      const active =
+        (key === 'home' && path === '/') ||
+        (key === 'books' && path.startsWith('/books')) ||
+        (key === 'forum' && path.startsWith('/forum')) ||
+        (key === 'profile' && path.startsWith('/profile')) ||
+        (key === 'login' && path.startsWith('/auth/login'));
+      if (active) link.classList.add('active');
+    });
+
+    // 3. Закрытие мобильного drawer фильтров
+    const filtersClose = document.getElementById('filters-close');
+    const sidebar = document.getElementById('filters-sidebar');
+    if (filtersClose && sidebar) {
+      filtersClose.addEventListener('click', () => sidebar.classList.remove('open'));
+    }
+  });
+})();

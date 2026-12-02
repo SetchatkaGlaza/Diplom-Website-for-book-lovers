@@ -5,22 +5,43 @@
       <span>Книгоманы</span>
     </a>
     
-    <button class="mobile-menu-btn" id="mobile-menu-btn">
+    <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Меню">
       <i class="fas fa-bars"></i>
     </button>
     
     <ul class="nav-menu" id="nav-menu">
-      <li><a href="/" class="nav-link"><i class="fas fa-home"></i> Главная</a></li>
+      <li><a href="/" class="nav-link"><i class="fas fa-house"></i> Главная</a></li>
       <li><a href="/books" class="nav-link"><i class="fas fa-book"></i> Каталог</a></li>
       <li><a href="/forum" class="nav-link"><i class="fas fa-comments"></i> Форум</a></li>
-      <li><button type="button" class="theme-toggle nav-link" id="theme-toggle" aria-label="Переключить тему"><i class="fas fa-moon"></i> Тема</button></li>
+      <li><button type="button" class="theme-toggle nav-link" id="theme-toggle" aria-label="Переключить тему"><i class="fas fa-moon"></i> <span class="theme-label">Тема</span></button></li>
       
       <% if (user) { %>
+        <li class="nav-item notifications-dropdown desktop-only">
+          <a href="/notifications" class="nav-link notification-bell" id="notificationBell" aria-label="Уведомления">
+            <i class="fas fa-bell"></i>
+            <span class="notification-badge" id="notificationBadge" style="display: none;">0</span>
+          </a>
+          <div class="notifications-panel" id="notificationsPanel">
+            <div class="notifications-header">
+              <h3>Уведомления</h3>
+              <button class="mark-all-read" id="markAllRead">
+                <i class="fas fa-check-double"></i>
+              </button>
+            </div>
+            <div class="notifications-list" id="notificationsList">
+              <div class="loading">Загрузка...</div>
+            </div>
+            <div class="notifications-footer">
+              <a href="/notifications">Все уведомления</a>
+            </div>
+          </div>
+        </li>
+
         <li class="nav-item dropdown desktop-only">
           <a href="#" class="nav-link dropdown-toggle">
             <img src="<%= getAvatarUrl(user.avatar, user.avatar_public_id) %>" alt="<%= user.name %>" class="nav-avatar">
             <span><%= user.name %></span>
-            <i class="fas fa-chevron-down"></i>
+            <i class="fas fa-chevron-down fa-xs"></i>
           </a>
           <ul class="dropdown-menu">
             <li><a href="/profile"><i class="fas fa-user"></i> Мой профиль</a></li>
@@ -30,13 +51,13 @@
               <li class="dropdown-divider"></li>
               <li>
                 <a href="/admin">
-                  <i class="fas <%= user.role === 'admin' ? 'fa-cog' : 'fa-shield-alt' %>"></i>
+                  <i class="fas <%= user.role === 'admin' ? 'fa-cog' : 'fa-shield-halved' %>"></i>
                   <%= user.role === 'admin' ? 'Админка' : 'Панель модератора' %>
                 </a>
               </li>
             <% } %>
             <li class="dropdown-divider"></li>
-            <li><a href="/auth/logout"><i class="fas fa-sign-out-alt"></i> Выйти</a></li>
+            <li><a href="/auth/logout"><i class="fas fa-arrow-right-from-bracket"></i> Выйти</a></li>
           </ul>
         </li>
 
@@ -52,48 +73,18 @@
         <% if (user.role === 'admin' || user.role === 'moderator') { %>
           <li class="mobile-only">
             <a href="/admin" class="nav-link">
-              <i class="fas <%= user.role === 'admin' ? 'fa-cog' : 'fa-shield-alt' %>"></i>
+              <i class="fas <%= user.role === 'admin' ? 'fa-cog' : 'fa-shield-halved' %>"></i>
               <%= user.role === 'admin' ? 'Админка' : 'Панель модератора' %>
             </a>
           </li>
         <% } %>
         <li class="mobile-only">
-          <a href="/auth/logout" class="nav-link"><i class="fas fa-sign-out-alt"></i> Выйти</a>
+          <a href="/auth/logout" class="nav-link"><i class="fas fa-arrow-right-from-bracket"></i> Выйти</a>
         </li>
       <% } else { %>
-        <li><a href="/auth/login" class="nav-link"><i class="fas fa-sign-in-alt"></i> Вход</a></li>
+        <li><a href="/auth/login" class="nav-link"><i class="fas fa-arrow-right-to-bracket"></i> Вход</a></li>
         <li><a href="/auth/register" class="nav-link btn-nav">Регистрация</a></li>
       <% } %>
-      <% if (user) { %>
-  <li class="nav-item notifications-dropdown desktop-only">
-    <a href="/notifications" class="nav-link notification-bell" id="notificationBell">
-      <i class="fas fa-bell"></i>
-      <span class="notification-badge" id="notificationBadge" style="display: none;">0</span>
-    </a>
-    <div class="notifications-panel" id="notificationsPanel">
-      <div class="notifications-header">
-        <h3>Уведомления</h3>
-        <button class="mark-all-read" id="markAllRead">
-          <i class="fas fa-check-double"></i>
-        </button>
-      </div>
-      <div class="notifications-list" id="notificationsList">
-        <div class="loading">Загрузка...</div>
-      </div>
-      <div class="notifications-footer">
-        <a href="/notifications">Все уведомления</a>
-      </div>
-    </div>
-  </li>
-
-  <li class="mobile-only">
-    <a href="/notifications" class="nav-link notification-bell">
-      <i class="fas fa-bell"></i>
-      <span>Уведомления</span>
-      <span class="notification-badge" id="notificationBadgeMobile" style="display: none;">0</span>
-    </a>
-  </li>
-<% } %>
     </ul>
   </nav>
 </header>
@@ -115,21 +106,12 @@
       const data = await response.json();
       
       const badge = document.getElementById('notificationBadge');
-      const mobileBadge = document.getElementById('notificationBadgeMobile');
       if (badge) {
         if (data.unread > 0) {
           badge.style.display = 'inline';
           badge.textContent = data.unread > 9 ? '9+' : data.unread;
         } else {
           badge.style.display = 'none';
-        }
-      }
-      if (mobileBadge) {
-        if (data.unread > 0) {
-          mobileBadge.style.display = 'inline';
-          mobileBadge.textContent = data.unread > 9 ? '9+' : data.unread;
-        } else {
-          mobileBadge.style.display = 'none';
         }
       }
       
@@ -194,7 +176,7 @@
       });
       
       if (response.ok) {
-        loadNotifications(); // Перезагружаем список
+        loadNotifications();
       }
     } catch (error) {
       console.error('Ошибка:', error);
@@ -205,193 +187,7 @@
   document.addEventListener('DOMContentLoaded', function() {
     <% if (user) { %>
       loadNotifications();
-      // Обновляем каждые 30 секунд
       setInterval(loadNotifications, 30000);
     <% } %>
   });
 </script>
-
-<style>
-  .notifications-dropdown {
-    position: relative;
-  }
-  
-  .notification-bell {
-    position: relative;
-  }
-  
-  .notification-badge {
-    position: absolute;
-    top: 0;
-    right: 0;
-    background: var(--danger);
-    color: white;
-    font-size: 0.7rem;
-    padding: 0.2rem 0.4rem;
-    border-radius: 10px;
-    min-width: 18px;
-    text-align: center;
-  }
-  
-  .notifications-panel {
-    position: absolute;
-    top: 100%;
-    right: 0;
-    width: 350px;
-    background: white;
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-lg);
-    color: var(--dark);
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(-10px);
-    transition: all 0.3s;
-    z-index: 1000;
-  }
-  
-  .notifications-dropdown:hover .notifications-panel {
-    opacity: 1;
-    visibility: visible;
-    transform: translateY(0);
-  }
-
-  .notifications-dropdown.open .notifications-panel {
-    opacity: 1;
-    visibility: visible;
-    transform: translateY(0);
-  }
-  
-  .notifications-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 1rem;
-    border-bottom: 1px solid var(--gray-light);
-  }
-  
-  .notifications-header h3 {
-    margin: 0;
-    font-size: 1rem;
-  }
-  
-  .mark-all-read {
-    background: none;
-    border: none;
-    cursor: pointer;
-    color: var(--primary);
-  }
-  
-  .notifications-list {
-    max-height: 400px;
-    overflow-y: auto;
-  }
-  
-  .notification-item {
-    display: flex;
-    gap: 1rem;
-    padding: 1rem;
-    border-bottom: 1px solid var(--gray-light);
-    transition: background 0.3s;
-  }
-  
-  .notification-item:hover {
-    background: var(--light);
-  }
-  
-  .notification-item.unread {
-    background: rgba(99, 102, 241, 0.1);
-  }
-  
-  .notification-icon {
-    font-size: 1.5rem;
-    color: var(--primary);
-  }
-  
-  .notification-content {
-    flex: 1;
-  }
-  
-  .notification-title {
-    font-weight: 600;
-    margin-bottom: 0.25rem;
-  }
-  
-  .notification-message {
-    font-size: 0.9rem;
-    opacity: 0.8;
-    margin-bottom: 0.25rem;
-  }
-  
-  .notification-time {
-    font-size: 0.8rem;
-    opacity: 0.6;
-  }
-  
-  .notification-mark-read {
-    background: none;
-    border: none;
-    color: var(--success);
-    cursor: pointer;
-    opacity: 0;
-    transition: opacity 0.3s;
-  }
-  
-  .notification-item:hover .notification-mark-read {
-    opacity: 1;
-  }
-  
-  .no-notifications {
-    padding: 2rem;
-    text-align: center;
-    opacity: 0.6;
-  }
-  
-  .notifications-footer {
-    padding: 1rem;
-    text-align: center;
-    border-top: 1px solid var(--gray-light);
-  }
-  
-  .notifications-footer a {
-    color: var(--primary);
-    text-decoration: none;
-  }
-
-  @media (max-width: 768px) {
-    .desktop-only .notifications-panel,
-    .desktop-only .dropdown-menu {
-      display: none !important;
-    }
-  }
-
-  @media (max-width: 768px) {
-    .nav-menu {
-      padding: .75rem;
-      gap: .45rem;
-    }
-    .nav-menu li { width: 100%; }
-    .nav-menu .nav-link {
-      width: 100%;
-      min-height: 46px;
-      display: flex;
-      align-items: center;
-      gap: .65rem;
-      border-radius: 10px;
-      padding: .7rem .9rem;
-      justify-content: flex-start;
-      font-size: .98rem;
-    }
-    .nav-menu .btn-nav {
-      width: 100%;
-      text-align: left;
-      justify-content: flex-start;
-      min-height: 46px;
-      padding: .7rem .9rem;
-      border-radius: 10px;
-    }
-    .nav-menu .notification-bell {
-      justify-content: flex-start;
-      gap: .65rem;
-    }
-  }
-</style>

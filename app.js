@@ -8,7 +8,7 @@ const rateLimit = require('express-rate-limit');
 
 const { DataTypes } = require('sequelize');
 const sequelize = require('./config/database');
-const { EMPTY_STATS, getSiteStats } = require('./services/statsService');
+const homeController = require('./controllers/homeController');
 const authRoutes = require('./routes/auth');
 const bookRoutes = require('./routes/books');
 const profileRoutes = require('./routes/profile');
@@ -31,7 +31,6 @@ app.disable('x-powered-by');
 const PORT = process.env.PORT || 3000;
 const isProduction = process.env.NODE_ENV === 'production';
 const enableSchemaSync = process.env.DB_SYNC_ALTER === 'true';
-const HOME_PAGE_TITLE = 'Главная';
 
 if (isProduction) {
   app.set('trust proxy', 1);
@@ -111,19 +110,7 @@ app.use('/forum', forumRoutes);
 app.use('/admin/forum', adminForumRoutes);
 app.use('/', pageRoutes);
 
-const renderHomePage = (res, stats) => res.render('index', {
-  title: HOME_PAGE_TITLE,
-  stats
-});
-
-app.get('/', async (req, res) => {
-  try {
-    renderHomePage(res, await getSiteStats());
-  } catch (error) {
-    console.error('Ошибка при загрузке главной страницы:', error);
-    renderHomePage(res, EMPTY_STATS);
-  }
-});
+app.get('/', homeController.getHome);
 
 app.use(errorHandler.notFound);
 app.use(errorHandler.errorHandler);
@@ -135,6 +122,8 @@ const ensureCompatibilityColumns = async () => {
 
   const checks = [
     { table: 'Books', attribute: 'cover_public_id', definition: { type: DataTypes.STRING, allowNull: true } },
+    { table: 'Books', attribute: 'average_rating', definition: { type: DataTypes.FLOAT, allowNull: false, defaultValue: 0 } },
+    { table: 'Books', attribute: 'approved_reviews_count', definition: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 } },
     { table: 'Users', attribute: 'avatar_public_id', definition: { type: DataTypes.STRING, allowNull: true } },
     { table: 'Users', attribute: 'admin_appointed_at', definition: { type: DataTypes.DATE, allowNull: true } },
     { table: 'Users', attribute: 'admin_appointed_by', definition: { type: DataTypes.INTEGER, allowNull: true } },
@@ -206,8 +195,22 @@ const startServer = async () => {
       await sequelize.sync({ alter: true });
     }
 
-    await ensureCompatibilityColumns();
-    await ensureEmailChangeRequestsTable();
+    // В демо-режиме (pg-mem, база в памяти) интроспекция таблиц недоступна — пропускаем.
+    if (process.env.DEMO_MODE !== 'true') {
+      await ensureCompatibilityColumns();
+      await ensureEmailChangeRequestsTable();
+    }
+
+    // Бэкфилл денормализованных рейтингов после миграции (безопасно на каждом старте).
+    if (process.env.SKIP_RATING_BACKFILL !== 'true') {
+      try {
+        const { recalcAllBookRatings } = require('./services/bookStats');
+        await recalcAllBookRatings();
+        console.log('Рейтинги книг пересчитаны (average_rating / approved_reviews_count).');
+      } catch (backfillError) {
+        console.warn('Не удалось выполнить бэкфилл рейтингов:', backfillError.message);
+      }
+    }
 
     app.listen(PORT, () => {
       console.log(`Сервер запущен на http://localhost:${PORT}`);
