@@ -54,7 +54,7 @@
       
       <div class="book-meta-large">
         <% if (book.genre) { %>
-          <span class="meta-chip genre-chip"><i class="fas fa-tag"></i> <%= book.genre.name %></span>
+          <span class="meta-chip genre-chip" data-genre="<%= book.genre.name %>"><i class="fas fa-tag"></i> <%= book.genre.name %></span>
         <% } %>
         <% if (book.year) { %>
           <span class="meta-chip"><i class="fas fa-calendar"></i> <%= book.year %></span>

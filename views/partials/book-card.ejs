@@ -7,7 +7,7 @@
     <p class="book-author"><%= book.author %></p>
     <div class="book-meta">
       <% if (book.genre) { %>
-        <span class="book-genre"><%= book.genre.name %></span>
+        <span class="book-genre" data-genre="<%= book.genre.name %>"><%= book.genre.name %></span>
       <% } %>
       <% if (book.year) { %>
         <span class="book-year"><%= book.year %></span>
