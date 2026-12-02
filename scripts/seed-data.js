@@ -27,7 +27,10 @@ const sequelize = require('../config/database');
 const AI_COVER_SLUGS = new Set([
   'vojna-i-mir', 'master-i-margarita', 'dyuna', 'prestuplenie-i-nakazanie',
   '1984', 'gordost-i-predubezhdenie', 'vlastelin-kolec', 'igra-prestolov',
-  'ono', 'tri-tovarisha'
+  'ono', 'tri-tovarisha',
+  'garri-potter-i-filosofskij-kamen', 'psihologiya-vliyaniya', 'graf-monte-kristo',
+  'anna-karenina', '451-gradus-po-farengejtu', 'hobbit-ili-tuda-i-obratno',
+  'malenkij-princ', 'zelyonaya-milya', 'cvety-dlya-eldzhernona', 'drakula'
 ]);
 
 function coverFileFor(title, genre) {
@@ -79,7 +82,7 @@ const BOOKS = [
   { title: 'Марсианин', author: 'Энди Вейр', genre: 'Фантастика', year: 2011, pages: 448, publisher: 'Эксмо', description: 'Астронавт Марк Уотни остался один на Марсе. Картофель, химией выкраденная вода и юмор против 140 миллионов километров пустоты.' },
   { title: '451 градус по Фаренгейту', author: 'Рэй Брэдбери', genre: 'Фантастика', year: 1953, pages: 256, publisher: 'Эксмо', description: 'Мир, где книги сжигают пожарные, а стены домов — телевизоры. Guy Montag меняет профессию на противоположную. Главная антиутопия о ценности чтения.' },
   { title: 'Хоббит, или Туда и обратно', author: 'Джон Толкин', genre: 'Фэнтези', year: 1937, pages: 352, publisher: 'АСТ', description: 'Бильбо Бэггинс идёт с тринадцатью гномами к Одинокой горе: дракон Смауг, кольцо-невидимка и рождество великого приключения. Пролог к «Властелину колец».' },
-  { title: 'Гарри Поттер и философский камень', author: 'Джоан Роулинг', genre: 'Фэнтези', year: 1997, pages: 432, publisher: 'Махаон', description: 'Мальчик, живший под лестницей, получает письмо из Хогвартса. Начало саги, вырастившей целое поколение читателей.' },
+  { title: 'Два капитана', author: 'Вениамин Каверин', genre: 'Приключения', year: 1944, pages: 534, publisher: 'Эксмо', description: 'Саня Григорьев всю жизнь ищет след экспедиции капитана Татаринова: северные экспедиции, честь и верность мечте через все испытания. История о том, что «бороться и искать — найти и не сдаваться».' },
   { title: 'Меч в камне', author: 'Тэрренс Уайт', genre: 'Фэнтези', year: 1938, pages: 352, publisher: 'Эксмо', description: 'Воспитание будущего короля Артура волшебником Мерлином: превращения в рыбу и муравья, подвиги рыцарей и наука власти.' },
   { title: 'Убийство в Восточном экспрессе', author: 'Агата Кристи', genre: 'Детектив', year: 1934, pages: 288, publisher: 'Эксмо', description: 'Поезд застрял в снегу, в купе убит пассажир, у всех есть алиби. Эркюль Пуаро предлагает два решения — и оба безупречны.' },
   { title: 'Собака Баскервилей', author: 'Артур Конан Дойл', genre: 'Детектив', year: 1902, pages: 320, publisher: 'Азбука', description: 'Проклятие рода Баскервилей и легендарный пес с болота. Классика детектива и один из лучших романов о Холмсе.' },

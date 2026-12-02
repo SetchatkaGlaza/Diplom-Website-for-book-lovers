@@ -22,6 +22,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const statNumbers = document.querySelectorAll('.stat-number');
 
+  const scrollTopBtn = document.getElementById('scroll-top');
+  if (scrollTopBtn) {
+    const onScroll = () => scrollTopBtn.classList.toggle('visible', window.scrollY > 400);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    scrollTopBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  }
+
+
   statNumbers.forEach(stat => {
     const target = parseInt(stat.textContent);
     if (target > 0) {
