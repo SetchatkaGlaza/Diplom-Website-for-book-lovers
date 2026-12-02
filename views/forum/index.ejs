@@ -33,6 +33,11 @@
             <i class="fas fa-plus"></i>
             Создать тему
           </a>
+        <% } else { %>
+          <a href="/auth/login" class="btn btn-primary">
+            <i class="fas fa-plus"></i>
+            Войдите, чтобы создать тему
+          </a>
         <% } %>
       </div>
     </div>
@@ -212,12 +217,12 @@
   
   /* ===== ГЕРОЙ ФОРУМА ===== */
   .forum-hero {
-    background: linear-gradient(135deg, rgba(251, 191, 36, 0.2), rgba(245, 158, 11, 0.1));
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.2), rgba(118, 75, 162, 0.1));
     border-radius: 24px;
     padding: 3rem 2rem;
     margin-bottom: 3rem;
     text-align: center;
-    border: 1px solid rgba(251, 191, 36, 0.3);
+    border: 1px solid rgba(102, 126, 234, 0.3);
     position: relative;
     overflow: hidden;
   }
@@ -229,7 +234,7 @@
     right: -50%;
     width: 200%;
     height: 200%;
-    background: radial-gradient(circle, rgba(251, 191, 36, 0.1) 0%, transparent 50%);
+    background: radial-gradient(circle, rgba(102, 126, 234, 0.1) 0%, transparent 50%);
     animation: rotate 20s linear infinite;
   }
   
@@ -246,7 +251,7 @@
   .forum-title {
     font-size: 3rem;
     margin: 0 0 1rem;
-    background: linear-gradient(135deg, #fff, #fbbf24);
+    background: linear-gradient(135deg, #fff, #c7d2fe);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     display: flex;
@@ -256,7 +261,7 @@
   }
   
   .forum-title i {
-    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    background: linear-gradient(135deg, #667eea, #764ba2);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     font-size: 3rem;
@@ -280,7 +285,7 @@
   
   .stat-badge {
     background: rgba(0, 0, 0, 0.3);
-    border: 1px solid rgba(251, 191, 36, 0.3);
+    border: 1px solid rgba(102, 126, 234, 0.3);
     border-radius: 50px;
     padding: 0.75rem 1.5rem;
     display: flex;
@@ -291,7 +296,7 @@
   }
   
   .stat-badge i {
-    color: #fbbf24;
+    color: #a5b4fc;
     font-size: 1.2rem;
   }
   
@@ -301,43 +306,11 @@
     gap: 1rem;
     flex-wrap: wrap;
   }
-  
-  .btn {
-    padding: 0.9rem 2rem;
-    border-radius: 50px;
-    font-size: 1rem;
-    font-weight: 600;
-    text-decoration: none;
-    transition: all 0.3s;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.75rem;
-    border: none;
-    cursor: pointer;
-  }
-  
-  .btn-primary {
-    background: linear-gradient(135deg, #fbbf24, #f59e0b);
-    color: #000;
-    box-shadow: 0 5px 15px rgba(251, 191, 36, 0.3);
-  }
-  
-  .btn-primary:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 8px 25px rgba(251, 191, 36, 0.5);
-  }
-  
-  .btn-outline {
-    background: rgba(255, 255, 255, 0.05);
-    color: #fff;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-  }
-  
-  .btn-outline:hover {
-    background: rgba(251, 191, 36, 0.1);
-    border-color: #fbbf24;
-    transform: translateY(-3px);
-  }
+
+
+
+
+
   
   /* ===== ЗАГОЛОВКИ СЕКЦИЙ ===== */
   .section-title {
@@ -346,14 +319,11 @@
     display: flex;
     align-items: center;
     gap: 1rem;
-    color: #fbbf24;
+    color: #a5b4fc;
     padding-bottom: 0.75rem;
-    border-bottom: 3px solid rgba(251, 191, 36, 0.3);
+    border-bottom: 3px solid rgba(102, 126, 234, 0.3);
   }
-  
-  .section-title i {
-    font-size: 1.8rem;
-  }
+
   
   /* ===== СЕТКА КАТЕГОРИЙ ===== */
   .categories-grid {
@@ -377,7 +347,7 @@
   .category-card:hover {
     transform: translateY(-5px);
     background: rgba(0, 0, 0, 0.35);
-    border-color: rgba(251, 191, 36, 0.3);
+    border-color: rgba(102, 126, 234, 0.3);
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
   }
   
@@ -392,7 +362,7 @@
     width: 50px;
     height: 50px;
     border-radius: 16px;
-    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    background: linear-gradient(135deg, #667eea, #764ba2);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -415,7 +385,7 @@
   }
   
   .category-name a:hover {
-    color: #fbbf24;
+    color: #a5b4fc;
   }
   
   .category-description {
@@ -444,7 +414,7 @@
   }
   
   .category-stat i {
-    color: #fbbf24;
+    color: #a5b4fc;
   }
   
   .recent-topics {
@@ -484,7 +454,7 @@
   }
   
   .recent-topic-link:hover {
-    color: #fbbf24;
+    color: #a5b4fc;
   }
   
   .recent-topic-meta {
@@ -500,12 +470,12 @@
   }
   
   .recent-topic-meta a:hover {
-    color: #fbbf24;
+    color: #a5b4fc;
   }
   
   .category-link {
     margin-top: auto;
-    color: #fbbf24;
+    color: #a5b4fc;
     text-decoration: none;
     font-size: 0.95rem;
     display: flex;
@@ -555,18 +525,18 @@
   .active-topic-card:hover {
     background: rgba(0, 0, 0, 0.35);
     transform: translateX(5px);
-    border-color: rgba(251, 191, 36, 0.3);
+    border-color: rgba(102, 126, 234, 0.3);
   }
   
   .active-topic-icon {
     width: 40px;
     height: 40px;
     border-radius: 12px;
-    background: rgba(251, 191, 36, 0.15);
+    background: rgba(102, 126, 234, 0.15);
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #fbbf24;
+    color: #a5b4fc;
     font-size: 1.2rem;
     flex-shrink: 0;
   }
@@ -590,7 +560,7 @@
   }
   
   .active-topic-title a:hover {
-    color: #fbbf24;
+    color: #a5b4fc;
   }
   
   .active-topic-meta {
@@ -609,7 +579,7 @@
   }
   
   .active-topic-meta i {
-    color: #fbbf24;
+    color: #a5b4fc;
     font-size: 0.8rem;
   }
   
@@ -620,7 +590,7 @@
   }
   
   .active-topic-meta a:hover {
-    color: #fbbf24;
+    color: #a5b4fc;
   }
   
   /* ===== ИНФОРМАЦИЯ О ФОРУМЕ ===== */
@@ -647,13 +617,13 @@
   
   .info-card:hover {
     background: rgba(0, 0, 0, 0.3);
-    border-color: rgba(251, 191, 36, 0.2);
+    border-color: rgba(102, 126, 234, 0.2);
     transform: translateY(-5px);
   }
   
   .info-card i {
     font-size: 2.5rem;
-    color: #fbbf24;
+    color: #a5b4fc;
   }
   
   .info-card h3 {
