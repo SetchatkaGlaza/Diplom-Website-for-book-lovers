@@ -299,3 +299,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 })();
+
+/* ===== Фаза F: VK-шаринг на публичных страницах (книга/автор/подборка) ===== */
+document.addEventListener('click', function (event) {
+  const btn = event.target.closest('.vk-share-btn');
+  if (!btn) return;
+  const title = btn.dataset.title || 'Интересная находка на Книгоманах';
+  const url = btn.dataset.url || window.location.href;
+  const shareUrl = 'https://vk.com/share.php?url=' + encodeURIComponent(url) +
+    '&title=' + encodeURIComponent(title);
+  window.open(shareUrl, '_blank', 'width=640,height=480,noopener');
+});

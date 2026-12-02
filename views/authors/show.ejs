@@ -1,3 +1,18 @@
+<%
+  const ldBase = (typeof appUrl !== 'undefined' && appUrl ? appUrl : '');
+  const ldAuthor = {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    name: author.name,
+    url: ldBase + '/authors/' + author.slug
+  };
+  if (author.bio) ldAuthor.description = String(author.bio).slice(0, 400);
+  ldAuthor.itemListElement = author.books.map((b, i) => ({
+    '@type': 'ListItem', position: i + 1,
+    item: { '@type': 'Book', name: b.title, url: ldBase + '/books/' + b.id }
+  }));
+%>
+<script type="application/ld+json"><%- JSON.stringify(ldAuthor) %></script>
 <div class="author-page">
   <div class="catalog-header author-hero" data-reveal>
     <div class="author-hero-icon">

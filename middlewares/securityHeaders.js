@@ -9,12 +9,12 @@ function securityHeaders(req, res, next) {
     'Content-Security-Policy',
     [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com",
+      "script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://mc.yandex.ru",
       "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com",
       "img-src 'self' data: https: blob:",
       "font-src 'self' data: https://cdnjs.cloudflare.com",
       "frame-src https://yandex.ru",
-      "connect-src 'self'",
+      "connect-src 'self' https://mc.yandex.ru",
       "object-src 'none'",
       "base-uri 'self'",
       "form-action 'self'"

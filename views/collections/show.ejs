@@ -1,3 +1,23 @@
+<%
+  const ldBaseC = (typeof appUrl !== 'undefined' && appUrl ? appUrl : '');
+  const ldCollection = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: collection.title,
+    url: ldBaseC + '/collections/' + collection.slug
+  };
+  if (collection.description) ldCollection.description = String(collection.description).slice(0, 400);
+  if (collection.books.length > 0) {
+    ldCollection.mainEntity = {
+      '@type': 'ItemList',
+      itemListElement: collection.books.map((entry, i) => ({
+        '@type': 'ListItem', position: i + 1,
+        item: { '@type': 'Book', name: entry.book.title, url: ldBaseC + '/books/' + entry.book.id }
+      }))
+    };
+  }
+%>
+<script type="application/ld+json"><%- JSON.stringify(ldCollection) %></script>
 <div class="collection-page">
   <div class="catalog-header" data-reveal>
     <div class="collection-page-icon">
@@ -15,6 +35,13 @@
       <p><%= collection.description %></p>
     </section>
   <% } %>
+  <div class="vk-share-row" data-reveal>
+    <button type="button" class="btn btn-ghost btn-sm vk-share-btn"
+            data-title="Подборка «<%= collection.title %>» — Книгоманы"
+            data-url="<%= (typeof appUrl !== 'undefined' && appUrl ? appUrl : '') %>/collections/<%= collection.slug %>">
+      <i class="fab fa-vk"></i> Поделиться во ВКонтакте
+    </button>
+  </div>
 
   <% if (collection.books.length === 0) { %>
     <div class="empty-state" data-reveal>

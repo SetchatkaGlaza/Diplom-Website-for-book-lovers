@@ -418,7 +418,9 @@ exports.getBookById = async (req, res) => {
   discussion,
   discussionCount,
   bookForumTopics,
-  appUrl: (process.env.APP_URL || '').replace(/\/+$/, ''),
+  // appUrl берётся из res.locals (app.js) — с фолбэком protocol://host
+  metaImage: `${(process.env.APP_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '')}${getCoverUrl(book.cover_image, book.cover_public_id)}`,
+
   user: req.session.user || null,
   reviewsPagination: {
     currentPage: reviewsPage,

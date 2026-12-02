@@ -27,6 +27,7 @@ const authorRoutes = require('./routes/authors');
 const collectionRoutes = require('./routes/collections');
 const achievementRoutes = require('./routes/achievements');
 const supportRoutes = require('./routes/support');
+const seoRoutes = require('./routes/seo');
 const errorHandler = require('./middlewares/errorHandler');
 const { csrfProtection } = require('./middlewares/csrf');
 const securityHeaders = require('./middlewares/securityHeaders');
@@ -106,6 +107,8 @@ app.use((req, res, next) => {
   res.locals.getAvatarUrl = getAvatarUrl;
   res.locals.getCoverUrl = getCoverUrl;
   res.locals.truncateText = truncateText;
+  res.locals.appUrl = (process.env.APP_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
+  res.locals.currentUrl = req.originalUrl;
   next();
 });
 
@@ -129,6 +132,7 @@ app.use('/authors', authorRoutes);
 app.use('/collections', collectionRoutes);
 app.use('/achievements', achievementRoutes);
 app.use('/support', supportRoutes);
+app.use('/', seoRoutes);
 app.use('/admin/forum', adminForumRoutes);
 app.use('/', pageRoutes);
 

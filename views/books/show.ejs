@@ -1,3 +1,42 @@
+<%
+  // JSON-LD для поисковиков (SEO, Фаза F) — строим объект и выводим через JSON.stringify
+  const ldBase = (typeof appUrl !== 'undefined' && appUrl ? appUrl : '');
+  const ldPageUrl = ldBase + '/books/' + book.id;
+  const ldBook = {
+    '@type': 'Book',
+    name: book.title,
+    author: { '@type': 'Person', name: book.author },
+    image: ldBase + (book.coverUrl || '/images/covers/default-book-cover.jpg'),
+    url: ldPageUrl
+  };
+  if (book.description) ldBook.description = String(book.description).slice(0, 400);
+  if (book.year) ldBook.datePublished = String(book.year);
+  if (book.pages) ldBook.numberOfPages = book.pages;
+  if (book.ratings_count > 0) {
+    ldBook.aggregateRating = {
+      '@type': 'AggregateRating',
+      ratingValue: Number((book.average_rating || 0).toFixed(1)),
+      ratingCount: book.ratings_count,
+      bestRating: 5,
+      worstRating: 1
+    };
+  }
+  const ldGraph = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      ldBook,
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Главная', item: ldBase + '/' },
+          { '@type': 'ListItem', position: 2, name: 'Каталог', item: ldBase + '/books' },
+          { '@type': 'ListItem', position: 3, name: book.title, item: ldPageUrl }
+        ]
+      }
+    ]
+  };
+%>
+<script type="application/ld+json"><%- JSON.stringify(ldGraph) %></script>
 <div class="book-page" data-reveal>
   <div class="book-hero">
     <!-- Обложка -->

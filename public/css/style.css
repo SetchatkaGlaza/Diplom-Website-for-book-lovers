@@ -5024,3 +5024,6 @@ body.theme-dark .footer { background: rgba(9, 5, 24, 0.78); }
   .legal-content { padding: 1.4rem 1.4rem; }
   .report-status { margin-left: 0; }
 }
+
+/* ===== Фаза F: кнопка VK-шаринга на публичных страницах ===== */
+.vk-share-row { display: flex; justify-content: flex-end; margin-top: 0.5rem; }
