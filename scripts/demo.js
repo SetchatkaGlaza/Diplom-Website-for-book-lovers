@@ -25,7 +25,8 @@ const sequelize = require('../config/database');
 const {
   User, Genre, Book, Review, UserBook,
   ForumCategory, ForumTopic, ForumPost,
-  BookDiscussion
+  BookDiscussion, DirectMessage, UserBlock,
+  Club, ClubMember, ClubPost
 } = require('../models');
 const { recalcBookRating } = require('../services/bookStats');
 
@@ -85,8 +86,8 @@ const REVIEWS = [
 ];
 
 const TOPICS = [
-  { category: 'Обсуждение книг', email: 'user@test.ru', title: 'Классика, которую правда стоит перечитать во взрослом возрасте', content: 'Недавно перечитала «Войну и мир» — в 15 лет казалась скучной, а теперь не могу оторваться. Какая классика изменилась для вас с возрастом?', posts: ['Согласен! «Преступление и наказание» в школе — пытка, в 30 — шедевр.', '«Мастер и Маргарита» тоже так работает. Две книги в одной.'] },
-  { category: 'Рекомендации', email: 'user2@test.ru', title: 'Что почитать после «Дюны»?', content: 'Закончил первую книгу Герберта, хочу ещё подобной космической политики. Советы?', posts: ['Цикл «Основание» Азимова — в ту же лигу.', '«Гиперион» Симмонса, однозначно.'] },
+  { category: 'Обсуждение книг', email: 'user@test.ru', title: 'Классика, которую правда стоит перечитать во взрослом возрасте', book: 'Война и мир', content: 'Недавно перечитала «Войну и мир» — в 15 лет казалась скучной, а теперь не могу оторваться. Какая классика изменилась для вас с возрастом?', posts: ['Согласен! «Преступление и наказание» в школе — пытка, в 30 — шедевр.', '«Мастер и Маргарита» тоже так работает. Две книги в одной.'] },
+  { category: 'Рекомендации', email: 'user2@test.ru', title: 'Что почитать после «Дюны»?', book: 'Дюна', content: 'Закончил первую книгу Герберта, хочу ещё подобной космической политики. Советы?', posts: ['Цикл «Основание» Азимова — в ту же лигу.', '«Гиперион» Симмонса, однозначно.'] },
   { category: 'Книжный клуб', email: 'mod@test.ru', title: 'Книга месяца: выбираем декабрьское чтение', content: 'Предлагаю варианты: «Оно» Кинга, «Граф Монте-Кристо» или «Атомные привычки». Голосуем в комментариях!', posts: ['Голосую за Монте-Кристо, давно хотел.', 'Оно! Хочется зимнего хоррора.'] },
   { category: 'Вопросы и помощь', email: 'user@test.ru', title: 'Как ведёте списки прочитанного?', content: 'Пользуюсь полкой на сайте — удобно ставить статусы и оценки. Кто как трекает чтение?', posts: ['Тоже полкой здесь, плюс бумажный дневник чтения.'] }
 ];
@@ -181,6 +182,8 @@ async function seed() {
       title: t.title,
       slug: 'demo-topic-' + topicId,
       content: t.content,
+      book_id: t.book ? bookByTitle[t.book].id : null,
+      is_pinned: topicId === 1,
       is_moderated: true,
       views: 40 + topicId * 17,
       replies_count: t.posts.length,
@@ -233,7 +236,37 @@ async function seed() {
     likes_count: 2, is_moderated: true
   });
 
-  console.log('Демо-данные готовы: 4 пользователя, 8 жанров, 20 книг, рецензии, полки-память, форум, обсуждения.');
+  // ===== Личные чаты =====
+  await DirectMessage.create({ sender_id: user.id, recipient_id: user2.id, content: 'Привет! Твой совет по «Основанию» был точным — затянуло с первых страниц.', is_read: true });
+  await DirectMessage.create({ sender_id: user2.id, recipient_id: user.id, content: 'О, приятно слышать! Тогда после него бери «Гиперион» — структурой похож.', is_read: true });
+  await DirectMessage.create({ sender_id: user2.id, recipient_id: user.id, content: 'И кстати, мы с Марьей собираем клуб по классике — ты с нами?', is_read: false });
+
+  // ===== Клубы =====
+  const club1 = await Club.create({
+    name: 'Ночная фантастика',
+    description: 'Читаем фантастику и фэнтези по книге в месяц. Обсуждаем на стене и в треде книги. Дедлайны мягкие, участие бесплатное.',
+    icon: 'fa-rocket',
+    owner_id: user2.id,
+    book_of_month_id: dune.id,
+    is_private: false
+  });
+  await ClubMember.create({ club_id: club1.id, user_id: user2.id, status: 'active' });
+  await ClubMember.create({ club_id: club1.id, user_id: user.id, status: 'active' });
+  await ClubMember.create({ club_id: club1.id, user_id: mod.id, status: 'active' });
+  await ClubPost.create({ club_id: club1.id, user_id: user2.id, content: 'Всем привет! Декабрьская книга — «Дюна». Читаем первую треть до 15 числа, обсуждаем в треде книги.' });
+  await ClubPost.create({ club_id: club1.id, user_id: user.id, content: 'Уже начал: первые сто страниц плотные, но потом не оторваться. Кто на какой главе?' });
+
+  const club2 = await Club.create({
+    name: 'Закрытый клуб классики',
+    description: 'Приватный клуб для медленного чтения русской классики. Вступление по заявке.',
+    icon: 'fa-feather-pointed',
+    owner_id: mod.id,
+    is_private: true
+  });
+  await ClubMember.create({ club_id: club2.id, user_id: mod.id, status: 'active' });
+  await ClubMember.create({ club_id: club2.id, user_id: user.id, status: 'pending' });
+
+  console.log('Демо-данные готовы: 4 пользователя, 8 жанров, 20 книг, рецензии, полки-память, форум, обсуждения, чаты, клубы.');
   console.log('Тестовые аккаунты (пароль password123):');
   console.log('  admin@test.ru — администратор');
   console.log('  mod@test.ru   — модератор');

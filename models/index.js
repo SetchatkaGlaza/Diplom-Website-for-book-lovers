@@ -8,6 +8,12 @@ const UserBook = require('./UserBook');
 const ReviewLike = require('./ReviewLike');
 const BookDiscussion = require('./BookDiscussion');
 const BookDiscussionLike = require('./BookDiscussionLike');
+const DirectMessage = require('./DirectMessage');
+const UserBlock = require('./UserBlock');
+const UserReport = require('./UserReport');
+const Club = require('./Club');
+const ClubMember = require('./ClubMember');
+const ClubPost = require('./ClubPost');
 const LoginAttempt = require('./LoginAttempt');
 const PasswordReset = require('./PasswordReset');
 const Notification = require('./Notification');
@@ -31,6 +37,12 @@ module.exports = {
   ReviewLike,
   BookDiscussion,
   BookDiscussionLike,
+  DirectMessage,
+  UserBlock,
+  UserReport,
+  Club,
+  ClubMember,
+  ClubPost,
   LoginAttempt,
   PasswordReset,
   Notification,

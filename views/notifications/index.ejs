@@ -25,6 +25,14 @@
               if (notification.type === 'review_moderated') icon = notification.data?.approved ? 'fa-check-circle' : 'fa-times-circle';
               else if (notification.type === 'new_review') icon = 'fa-star';
               else if (notification.type === 'review_liked') icon = notification.data?.type === 'like' ? 'fa-thumbs-up' : 'fa-thumbs-down';
+              else if (notification.type === 'discussion_reply') icon = 'fa-reply';
+              else if (notification.type === 'message') icon = 'fa-envelope';
+              else if (notification.type === 'club') icon = 'fa-users';
+              else if (notification.type === 'club_post') icon = 'fa-bullhorn';
+              else if (notification.type === 'club_join_request') icon = 'fa-hourglass-half';
+              else if (notification.type === 'forum_new_reply') icon = 'fa-comments';
+              else if (notification.type === 'forum_topic_moderated') icon = notification.data?.approved ? 'fa-check-circle' : 'fa-times-circle';
+              else if (notification.type === 'forum_post_moderated') icon = notification.data?.approved ? 'fa-check-circle' : 'fa-times-circle';
               else if (notification.type === 'book_imported') icon = 'fa-book';
               else if (notification.type === 'system') icon = 'fa-info-circle';
             %>

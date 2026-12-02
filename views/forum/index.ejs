@@ -122,6 +122,9 @@
             </div>
             
             <div class="active-topic-content">
+              <% if (topic.book) { %>
+                <a href="/books/<%= topic.book.id %>" class="topic-book-chip" style="margin-bottom:0.3rem"><i class="fas fa-book"></i> <%= topic.book.title %></a>
+              <% } %>
               <h3 class="active-topic-title">
                 <a href="/forum/topic/<%= topic.id %>"><%= topic.title || 'Без названия' %></a>
               </h3>
@@ -747,4 +750,21 @@
       grid-template-columns: 1fr;
     }
   }
+
+  .topic-book-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.18rem 0.6rem;
+    border-radius: 999px;
+    background: rgba(139, 92, 246, 0.16);
+    border: 1px solid rgba(139, 92, 246, 0.35);
+    color: #ddd6fe;
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: var(--transition);
+  }
+  .topic-book-chip:hover { background: rgba(139, 92, 246, 0.28); color: #fff; }
+  .topic-book-chip i { font-size: 0.72rem; }
 </style>

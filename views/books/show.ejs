@@ -364,6 +364,31 @@
     <% } %>
   </div>
 
+  <!-- Форумные темы по книге -->
+  <% if (bookForumTopics && bookForumTopics.length > 0) { %>
+    <div class="book-forum-topics" id="forum-topics">
+      <div class="section-head">
+        <h2 class="section-title"><i class="fas fa-comments"></i> Темы на форуме</h2>
+        <a href="/forum/new?book=<%= book.id %>" class="section-link"><i class="fas fa-plus"></i> Создать тему</a>
+      </div>
+      <div class="topic-rows">
+        <% bookForumTopics.forEach(t => { %>
+          <a href="/forum/topic/<%= t.id %>" class="topic-row">
+            <span class="topic-avatar"><%= (t.user ? t.user.name : '?').charAt(0).toUpperCase() %></span>
+            <span class="topic-main">
+              <span class="topic-title"><%= t.title %></span>
+              <span class="topic-sub"><span><%= t.user ? t.user.name : 'Аноним' %></span></span>
+            </span>
+            <span class="topic-stats">
+              <span><i class="fas fa-reply"></i> <%= t.replies_count || 0 %></span>
+              <span><i class="fas fa-eye"></i> <%= t.views || 0 %></span>
+            </span>
+          </a>
+        <% }) %>
+      </div>
+    </div>
+  <% } %>
+
   <!-- Похожие книги -->
   <% if (similarBooks && similarBooks.length > 0) { %>
     <div class="similar-books">

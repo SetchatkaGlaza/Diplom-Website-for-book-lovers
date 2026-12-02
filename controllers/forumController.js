@@ -5,12 +5,14 @@ const {
   ForumPostLike, 
   ForumSubscription,
   ForumPostModeration,
+  Book,
   User 
 } = require('../models');
 const { Op } = require('sequelize');
 const slugify = require('slugify');
 const notificationService = require('../services/notificationService');
 const { validatePlainText, validateSearchQuery } = require('../utils/validators');
+const { getCoverUrl } = require('../utils/imageUrls');
 
 exports.getIndex = async (req, res) => {
   try {
@@ -26,7 +28,8 @@ exports.getIndex = async (req, res) => {
           order: [['last_reply_at', 'DESC']],
           include: [
             { model: User, as: 'user', attributes: ['id', 'name', 'avatar', 'avatar_public_id'] },
-            { model: User, as: 'lastReplyUser', attributes: ['id', 'name'] }
+            { model: User, as: 'lastReplyUser', attributes: ['id', 'name'] },
+            { model: Book, as: 'book', attributes: ['id', 'title', 'author'] }
           ]
         }
       ],
@@ -119,7 +122,8 @@ exports.getCategory = async (req, res) => {
       },
       include: [
         { model: User, as: 'user', attributes: ['id', 'name', 'avatar', 'avatar_public_id'] },
-        { model: User, as: 'lastReplyUser', attributes: ['id', 'name'] }
+        { model: User, as: 'lastReplyUser', attributes: ['id', 'name'] },
+        { model: Book, as: 'book', attributes: ['id', 'title', 'author'] }
       ],
       order: [['last_reply_at', 'DESC']]
     });
@@ -133,6 +137,7 @@ exports.getCategory = async (req, res) => {
       include: [
         { model: User, as: 'user', attributes: ['id', 'name', 'avatar', 'avatar_public_id'] },
         { model: User, as: 'lastReplyUser', attributes: ['id', 'name'] },
+        { model: Book, as: 'book', attributes: ['id', 'title', 'author'] },
         {
           model: ForumPost,
           as: 'posts',
@@ -172,14 +177,24 @@ exports.getTopic = async (req, res) => {
     const limit = 3;
     const offset = (page - 1) * limit;
     
+    // Автор видит свою тему до прохождения модерации; чужие — только одобренные
+    const topicWhere = { id: topicId };
+    if (req.session.user) {
+      const { sequelize } = require('../models');
+      topicWhere[require('sequelize').Op.or] = [
+        { is_moderated: true },
+        { user_id: req.session.user.id }
+      ];
+    } else {
+      topicWhere.is_moderated = true;
+    }
+
     const topic = await ForumTopic.findOne({
-      where: { 
-        id: topicId,
-        is_moderated: true 
-      },
+      where: topicWhere,
       include: [
         { model: User, as: 'user', attributes: ['id', 'name', 'avatar', 'avatar_public_id', 'role'] },
-        { model: ForumCategory, as: 'category', attributes: ['id', 'name'] }
+        { model: ForumCategory, as: 'category', attributes: ['id', 'name'] },
+        { model: Book, as: 'book', attributes: ['id', 'title', 'author', 'cover_image', 'cover_public_id'] }
       ]
     });
     
@@ -187,14 +202,22 @@ exports.getTopic = async (req, res) => {
       req.flash('error', 'Тема не найдена или находится на модерации');
       return res.redirect('/forum');
     }
+
+    // Автор видит собственные не одобренные посты
+    const postsWhere = { topic_id: topicId };
+    if (req.session.user) {
+      postsWhere[require('sequelize').Op.or] = [
+        { is_moderated: true },
+        { user_id: req.session.user.id }
+      ];
+    } else {
+      postsWhere.is_moderated = true;
+    }
     
     await topic.increment('views');
-    
+
     const { count, rows: posts } = await ForumPost.findAndCountAll({
-      where: { 
-        topic_id: topicId,
-        is_moderated: true 
-      },
+      where: postsWhere,
       include: [
         { 
           model: User, 
@@ -236,6 +259,9 @@ exports.getTopic = async (req, res) => {
       title: topic.title,
       topic,
       posts,
+      topicBook: topic.book
+        ? { ...topic.book.toJSON(), coverUrl: getCoverUrl(topic.book.cover_image, topic.book.cover_public_id) }
+        : null,
       userLikes: Array.from(userLikes),
       isSubscribed,
       currentPage: page,
@@ -258,16 +284,24 @@ exports.getNewTopic = async (req, res) => {
       where: { is_active: true },
       order: [['name', 'ASC']]
     });
-    
+
+    // Книги для привязки темы (book_thread)
+    const books = await Book.findAll({
+      attributes: ['id', 'title', 'author'],
+      order: [['title', 'ASC']]
+    });
+
     res.render('forum/new-topic', {
       title: 'Создать тему',
       categories,
-      errors: [],                    // <-- ВАЖНО: добавляем пустой массив
-      formData: null,                 // <-- добавляем formData
+      books,
+      bookId: req.query.book || null,
+      errors: [],
+      formData: null,
       user: req.session.user,
       layout: 'layouts/main'
     });
-    
+
   } catch (error) {
     console.error('Ошибка при загрузке формы:', error);
     req.flash('error', 'Произошла ошибка');
@@ -276,15 +310,15 @@ exports.getNewTopic = async (req, res) => {
 };
 exports.postNewTopic = async (req, res) => {
   try {
-    const { category_id, title, content } = req.body;
+    const { category_id, title, content, book_id } = req.body;
     const userId = req.session.user.id;
-    
+
     const errors = [];
-    
+
     if (!category_id) {
       errors.push({ msg: 'Выберите категорию' });
     }
-    
+
     const titleValidation = validatePlainText(title, 'Заголовок', { required: true, min: 5, max: 120 });
     const contentValidation = validatePlainText(content, 'Сообщение', { required: true, min: 10, max: 10000 });
 
@@ -295,31 +329,44 @@ exports.postNewTopic = async (req, res) => {
     if (contentValidation.error) {
       errors.push({ msg: contentValidation.error });
     }
-    
+
+    // Привязка к книге: book_id должен существовать
+    let linkedBook = null;
+    if (book_id && String(book_id).trim() !== '') {
+      linkedBook = await Book.findByPk(parseInt(book_id, 10));
+      if (!linkedBook) {
+        errors.push({ msg: 'Указанная книга не найдена' });
+      }
+    }
+
     if (errors.length > 0) {
       const categories = await ForumCategory.findAll({
         where: { is_active: true },
         order: [['name', 'ASC']]
       });
-      
+      const books = await Book.findAll({ attributes: ['id', 'title', 'author'], order: [['title', 'ASC']] });
+
       return res.render('forum/new-topic', {
         title: 'Создать тему',
         categories,
-        errors,                       // <-- передаём ошибки
-        formData: { category_id, title: titleValidation.value, content: contentValidation.value }, // <-- передаём введённые данные
+        books,
+        bookId: null,
+        errors,
+        formData: { category_id, title: titleValidation.value, content: contentValidation.value, book_id: book_id || '' },
         user: req.session.user,
         layout: 'layouts/main'
       });
     }
-    
+
     const slug = slugify(titleValidation.value, { lower: true, strict: true }) + '-' + Date.now();
-    
+
     const topic = await ForumTopic.create({
       category_id,
       user_id: userId,
       title: titleValidation.value,
       slug,
       content: contentValidation.value,
+      book_id: linkedBook ? linkedBook.id : null,
       last_reply_user_id: userId,
       is_moderated: false
     });

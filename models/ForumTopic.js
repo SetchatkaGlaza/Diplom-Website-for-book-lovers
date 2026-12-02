@@ -47,6 +47,15 @@ const ForumTopic = sequelize.define('ForumTopic', {
     type: DataTypes.BOOLEAN,
     defaultValue: false
   },
+  // Привязка темы к книге (обсуждение конкретной книги на форуме)
+  book_id: {
+    type: DataTypes.INTEGER,
+    allowNull: true,
+    references: {
+      model: 'Books',
+      key: 'id'
+    }
+  },
   is_locked: {
     type: DataTypes.BOOLEAN,
     defaultValue: false

@@ -4858,3 +4858,9 @@ body.theme-dark .footer { background: rgba(9, 5, 24, 0.78); }
 .spoiler-full { margin-top: 0.6rem; }
 
 .discussion-form textarea { min-height: 74px; }
+
+/* Нижняя навигация: 5 пунктов для авторизованных */
+.bottom-nav-5 { grid-template-columns: repeat(5, 1fr); }
+
+/* Активная точка для чатов */
+.bottom-nav a[data-nav="messages"].active { color: #fff; background: linear-gradient(135deg, rgba(99,102,241,0.55), rgba(139,92,246,0.5)); }

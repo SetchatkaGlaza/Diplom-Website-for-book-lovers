@@ -1,0 +1,233 @@
+<div class="catalog-header" data-reveal>
+  <div style="display: flex; align-items: center; gap: 1rem;">
+    <span class="club-icon" style="width: 54px; height: 54px; font-size: 1.4rem;"><i class="fas <%= club.icon || 'fa-users' %>"></i></span>
+    <div>
+      <h1 style="margin: 0;"><%= club.name %></h1>
+      <p class="books-count">
+        <% if (club.is_private) { %><i class="fas fa-lock" title="Приватный клуб"></i> приватный · <% } %>
+        <%= club.membersCount %> участник<%= club.membersCount === 1 ? '' : (club.membersCount % 10 >= 2 && club.membersCount % 10 <= 4 && (club.membersCount % 100 < 10 || club.membersCount % 100 >= 20) ? 'а' : 'ов') %>
+        · владелец: <%= club.owner.name %>
+      </p>
+    </div>
+  </div>
+  <div class="club-actions">
+    <% if (user && isOwner) { %>
+      <form action="/clubs/<%= club.id %>/delete" method="POST" class="inline-form" onsubmit="return confirm('Удалить клуб вместе со стеной и участниками?')">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+        <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-trash"></i> Удалить</button>
+      </form>
+    <% } else if (user && isMember) { %>
+      <form action="/clubs/<%= club.id %>/leave" method="POST" class="inline-form" onsubmit="return confirm('Покинуть клуб?')">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+        <button type="submit" class="btn btn-outline btn-sm"><i class="fas fa-door-open"></i> Покинуть</button>
+      </form>
+    <% } else if (user && myMembership === 'pending') { %>
+      <span class="btn btn-ghost btn-sm"><i class="fas fa-hourglass-half"></i> Заявка на рассмотрении</span>
+    <% } else if (user && myMembership === 'rejected') { %>
+      <span class="btn btn-ghost btn-sm"><i class="fas fa-ban"></i> Заявка отклонена</span>
+    <% } else if (user) { %>
+      <form action="/clubs/<%= club.id %>/join" method="POST" class="inline-form">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+        <button type="submit" class="btn btn-primary"><i class="fas fa-user-plus"></i> <%= club.is_private ? 'Подать заявку' : 'Вступить' %></button>
+      </form>
+    <% } %>
+  </div>
+</div>
+
+<% if (club.description) { %>
+  <div class="glass-card club-about" data-reveal>
+    <p><%= club.description %></p>
+  </div>
+<% } %>
+
+<div class="club-columns">
+  <div>
+    <!-- Книга месяца -->
+    <section class="home-section" data-reveal>
+      <div class="section-head">
+        <h2 class="section-title"><i class="fas fa-book-open"></i> Книга месяца</h2>
+      </div>
+      <% if (club.bookOfMonth) { %>
+        <div class="best-book" style="padding: 1.3rem 1.5rem;">
+          <a href="/books/<%= club.bookOfMonth.id %>" class="best-book-cover" style="max-width: 150px;">
+            <img src="<%= club.bookOfMonth.coverUrl || '/images/covers/default-book-cover.jpg' %>" alt="<%= club.bookOfMonth.title %>">
+          </a>
+          <div>
+            <span class="best-book-label"><i class="fas fa-trophy"></i> Читаем всем клубом</span>
+            <h3 class="best-book-title" style="font-size: 1.3rem;"><a href="/books/<%= club.bookOfMonth.id %>" style="color: inherit; text-decoration: none;"><%= club.bookOfMonth.title %></a></h3>
+            <p class="best-book-author"><%= club.bookOfMonth.author %></p>
+            <div class="best-book-meta">
+              <a href="/books/<%= club.bookOfMonth.id %>#discussion" class="btn btn-primary btn-sm"><i class="fas fa-comments"></i> Обсуждение книги</a>
+              <% if (user && isOwner) { %>
+                <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('book-of-month-form').open = true"><i class="fas fa-rotate"></i> Сменить</button>
+              <% } %>
+            </div>
+          </div>
+        </div>
+        <% if (user && isOwner) { %>
+          <details id="book-of-month-form" class="glass-card" style="padding: 1rem 1.2rem; margin-top: 1rem;">
+            <summary style="cursor: pointer; font-weight: 600;"><i class="fas fa-rotate"></i> Назначить другую книгу</summary>
+            <form action="/clubs/<%= club.id %>/book-of-month" method="POST" style="display: flex; gap: 0.7rem; margin-top: 0.9rem; flex-wrap: wrap;">
+              <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+              <select name="book_id" required style="flex: 1; min-width: 220px;">
+                <option value="" disabled selected>Выберите книгу...</option>
+                <% (typeof allBooks !== 'undefined' && allBooks || []).forEach(b => { %>
+                  <option value="<%= b.id %>"><%= b.title %> — <%= b.author %></option>
+                <% }) %>
+              </select>
+              <button type="submit" class="btn btn-primary btn-sm">Назначить</button>
+            </form>
+          </details>
+        <% } %>
+      <% } else if (user && isOwner) { %>
+        <div class="no-books" style="padding: 1.6rem;">
+          <p style="margin-bottom: 1rem;">Книга месяца не выбрана. Назначьте книгу — участники получат уведомление.</p>
+          <form action="/clubs/<%= club.id %>/book-of-month" method="POST" style="display: flex; gap: 0.7rem; flex-wrap: wrap;">
+            <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+            <select name="book_id" required style="flex: 1; min-width: 220px;">
+              <option value="" disabled selected>Выберите книгу...</option>
+              <% (typeof allBooks !== 'undefined' && allBooks || []).forEach(b => { %>
+                <option value="<%= b.id %>"><%= b.title %> — <%= b.author %></option>
+              <% }) %>
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm">Назначить</button>
+          </form>
+        </div>
+      <% } else { %>
+        <div class="no-books" style="padding: 1.6rem;">
+          <p>Книга месяца ещё не выбрана. Владелец назначит её позже.</p>
+        </div>
+      <% } %>
+    </section>
+
+    <!-- Стена клуба -->
+    <% if (canSeeContent) { %>
+      <section class="home-section" data-reveal>
+        <div class="section-head">
+          <h2 class="section-title"><i class="fas fa-users"></i> Стена клуба</h2>
+        </div>
+
+        <% if (user && isMember) { %>
+          <form action="/clubs/<%= club.id %>/wall" method="POST" class="discussion-form">
+            <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+            <img src="<%= getAvatarUrl(user.avatar, user.avatar_public_id) %>" alt="<%= user.name %>" class="discussion-form-avatar">
+            <div class="discussion-form-body">
+              <textarea name="content" rows="3" required minlength="2" maxlength="2000" placeholder="Сообщение участникам клуба..."></textarea>
+              <div class="discussion-form-footer">
+                <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-paper-plane"></i> Написать</button>
+              </div>
+            </div>
+          </form>
+        <% } %>
+
+        <% if (club.wallPosts.length > 0) { %>
+          <div class="discussion-list">
+            <% club.wallPosts.forEach(post => { %>
+              <div class="discussion-message">
+                <img src="<%= post.user && post.user.avatarUrl ? post.user.avatarUrl : '/images/avatars/default-avatar.png' %>" alt="" class="discussion-avatar" loading="lazy">
+                <div class="discussion-body">
+                  <div class="discussion-head">
+                    <span class="discussion-author"><%= post.user ? post.user.name : 'Читатель' %></span>
+                    <span class="discussion-time"><%= new Date(post.createdAt).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) %></span>
+                  </div>
+                  <p class="discussion-text"><%= post.content %></p>
+                  <% if (user && (user.id === post.user_id || isOwner || user.role === 'admin' || user.role === 'moderator')) { %>
+                    <div class="discussion-actions">
+                      <form action="/clubs/<%= club.id %>/wall/<%= post.id %>/delete" method="POST" class="inline-form">
+                        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+                        <button type="submit" class="discussion-delete" onclick="return confirm('Удалить сообщение?')"><i class="fas fa-trash"></i></button>
+                      </form>
+                    </div>
+                  <% } %>
+                </div>
+              </div>
+            <% }) %>
+          </div>
+        <% } else { %>
+          <div class="no-books" style="padding: 1.6rem;">
+            <p>Стена пока пуста<%= user && isMember ? ' — напишите первое сообщение!' : '.' %></p>
+          </div>
+        <% } %>
+      </section>
+    <% } else { %>
+      <section class="home-section" data-reveal>
+        <div class="no-books">
+          <div class="no-books-icon"><i class="fas fa-lock"></i></div>
+          <h2>Приватный клуб</h2>
+          <p>Стена и обсуждения доступны только участникам. <%= user && myMembership !== 'rejected' ? 'Подайте заявку, чтобы вступить.' : '' %></p>
+        </div>
+      </section>
+    <% } %>
+  </div>
+
+  <!-- Участники -->
+  <aside>
+    <section class="home-section" data-reveal>
+      <div class="section-head">
+        <h2 class="section-title"><i class="fas fa-user-group"></i> Участники</h2>
+      </div>
+      <% if (canSeeContent) { %>
+        <div class="topic-rows">
+          <% club.activeMembers.forEach(m => { %>
+            <div class="topic-row" style="cursor: default;">
+              <img src="<%= m.user.avatarUrl || '/images/avatars/default-avatar.png' %>" alt="" class="discussion-avatar" style="width:40px;height:40px;">
+              <span class="topic-main">
+                <span class="topic-title"><%= m.user.name %></span>
+                <span class="topic-sub">
+                  <% if (m.user_id === club.owner_id) { %><span class="topic-chip">владелец</span><% } %>
+                  <% if (user && user.id === m.user_id) { %><span class="topic-chip">вы</span><% } %>
+                </span>
+              </span>
+              <% if (isOwner && user && m.user_id !== user.id) { %>
+                <form action="/clubs/<%= club.id %>/members/<%= m.user_id %>/remove" method="POST" class="inline-form">
+                  <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+                  <button type="submit" class="discussion-delete" title="Удалить из клуба" onclick="return confirm('Удалить участника?')"><i class="fas fa-user-minus"></i></button>
+                </form>
+              <% } %>
+            </div>
+          <% }) %>
+        </div>
+
+        <% if (isOwner && club.pendingRequests.length > 0) { %>
+          <div class="glass-card" style="padding: 1rem 1.2rem; margin-top: 1rem;">
+            <h3 style="font-size: 1rem; margin-bottom: 0.8rem;"><i class="fas fa-hourglass-half" style="color: var(--gold);"></i> Заявки на вступление (<%= club.pendingRequests.length %>)</h3>
+            <% club.pendingRequests.forEach(m => { %>
+              <div style="display: flex; align-items: center; gap: 0.7rem; padding: 0.45rem 0;">
+                <span style="flex: 1;"><%= m.user.name %></span>
+                <form action="/clubs/<%= club.id %>/members/<%= m.user_id %>/handle" method="POST" class="inline-form">
+                  <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+                  <input type="hidden" name="action" value="approve">
+                  <button type="submit" class="btn btn-primary btn-sm" title="Одобрить"><i class="fas fa-check"></i></button>
+                </form>
+                <form action="/clubs/<%= club.id %>/members/<%= m.user_id %>/handle" method="POST" class="inline-form">
+                  <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+                  <input type="hidden" name="action" value="reject">
+                  <button type="submit" class="btn btn-ghost btn-sm" title="Отклонить"><i class="fas fa-xmark"></i></button>
+                </form>
+              </div>
+            <% }) %>
+          </div>
+        <% } %>
+      <% } else { %>
+        <div class="no-books" style="padding: 1.4rem;">
+          <p>Список участников скрыт в приватном клубе.</p>
+        </div>
+      <% } %>
+    </section>
+  </aside>
+</div>
+
+<style>
+  .club-about { padding: 1.2rem 1.5rem; margin-bottom: 1.6rem; }
+  .club-about p { color: var(--text-muted); line-height: 1.7; margin: 0; }
+  .club-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+  .club-columns {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 1.6rem;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .club-columns { grid-template-columns: 1fr; }
+  }
+</style>

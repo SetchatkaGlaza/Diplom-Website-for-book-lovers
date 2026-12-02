@@ -20,6 +20,8 @@ const forumRoutes = require('./routes/forum');
 const adminForumRoutes = require('./routes/adminForum');
 
 const globalData = require('./middlewares/globalData');
+const messageRoutes = require('./routes/messages');
+const clubRoutes = require('./routes/clubs');
 const errorHandler = require('./middlewares/errorHandler');
 const { csrfProtection } = require('./middlewares/csrf');
 const securityHeaders = require('./middlewares/securityHeaders');
@@ -107,6 +109,8 @@ app.use('/admin', adminRoutes);
 app.use('/reviews', reviewRoutes);
 app.use('/notifications', notificationRoutes);
 app.use('/forum', forumRoutes);
+app.use('/messages', messageRoutes);
+app.use('/clubs', clubRoutes);
 app.use('/admin/forum', adminForumRoutes);
 app.use('/', pageRoutes);
 
@@ -134,7 +138,8 @@ const ensureCompatibilityColumns = async () => {
     { table: 'UserBooks', attribute: 'finished_at', definition: { type: DataTypes.DATEONLY, allowNull: true } },
     { table: 'UserBooks', attribute: 'pages_read', definition: { type: DataTypes.INTEGER, allowNull: true } },
     { table: 'UserBooks', attribute: 'user_rating', definition: { type: DataTypes.INTEGER, allowNull: true } },
-    { table: 'UserBooks', attribute: 'note', definition: { type: DataTypes.TEXT, allowNull: true } }
+    { table: 'UserBooks', attribute: 'note', definition: { type: DataTypes.TEXT, allowNull: true } },
+    { table: 'forum_topics', attribute: 'book_id', definition: { type: DataTypes.INTEGER, allowNull: true } }
   ];
 
   for (const { table, attribute, definition } of checks) {
@@ -271,6 +276,93 @@ const ensureBookDiscussionsTables = async () => {
   }
 };
 
+const ensureClubsTables = async () => {
+  const queryInterface = sequelize.getQueryInterface();
+  const allTablesRaw = await queryInterface.showAllTables();
+  const allTables = allTablesRaw.map((table) => (typeof table === 'string' ? table : table.tableName));
+
+  const tableDefs = {
+    direct_messages: {
+      id: { type: DataTypes.INTEGER, allowNull: false, autoIncrement: true, primaryKey: true },
+      sender_id: { type: DataTypes.INTEGER, allowNull: false, references: { model: 'Users', key: 'id' }, onUpdate: 'CASCADE', onDelete: 'CASCADE' },
+      recipient_id: { type: DataTypes.INTEGER, allowNull: false, references: { model: 'Users', key: 'id' }, onUpdate: 'CASCADE', onDelete: 'CASCADE' },
+      content: { type: DataTypes.TEXT, allowNull: false },
+      is_read: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+      is_reported: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+      createdAt: { type: DataTypes.DATE, allowNull: false, defaultValue: sequelize.literal('CURRENT_TIMESTAMP') },
+      updatedAt: { type: DataTypes.DATE, allowNull: false, defaultValue: sequelize.literal('CURRENT_TIMESTAMP') }
+    },
+    user_blocks: {
+      id: { type: DataTypes.INTEGER, allowNull: false, autoIncrement: true, primaryKey: true },
+      blocker_id: { type: DataTypes.INTEGER, allowNull: false, references: { model: 'Users', key: 'id' }, onUpdate: 'CASCADE', onDelete: 'CASCADE' },
+      blocked_id: { type: DataTypes.INTEGER, allowNull: false, references: { model: 'Users', key: 'id' }, onUpdate: 'CASCADE', onDelete: 'CASCADE' },
+      createdAt: { type: DataTypes.DATE, allowNull: false, defaultValue: sequelize.literal('CURRENT_TIMESTAMP') },
+      updatedAt: { type: DataTypes.DATE, allowNull: false, defaultValue: sequelize.literal('CURRENT_TIMESTAMP') }
+    },
+    user_reports: {
+      id: { type: DataTypes.INTEGER, allowNull: false, autoIncrement: true, primaryKey: true },
+      reporter_id: { type: DataTypes.INTEGER, allowNull: false, references: { model: 'Users', key: 'id' }, onUpdate: 'CASCADE', onDelete: 'CASCADE' },
+      reported_user_id: { type: DataTypes.INTEGER, allowNull: false, references: { model: 'Users', key: 'id' }, onUpdate: 'CASCADE', onDelete: 'CASCADE' },
+      message_id: { type: DataTypes.INTEGER, allowNull: true },
+      reason: { type: DataTypes.TEXT, allowNull: false },
+      status: { type: DataTypes.ENUM('pending', 'resolved', 'rejected'), allowNull: false, defaultValue: 'pending' },
+      admin_note: { type: DataTypes.TEXT, allowNull: true },
+      createdAt: { type: DataTypes.DATE, allowNull: false, defaultValue: sequelize.literal('CURRENT_TIMESTAMP') },
+      updatedAt: { type: DataTypes.DATE, allowNull: false, defaultValue: sequelize.literal('CURRENT_TIMESTAMP') }
+    },
+    clubs: {
+      id: { type: DataTypes.INTEGER, allowNull: false, autoIncrement: true, primaryKey: true },
+      name: { type: DataTypes.STRING(100), allowNull: false },
+      description: { type: DataTypes.TEXT, allowNull: true },
+      icon: { type: DataTypes.STRING(50), allowNull: true, defaultValue: 'fa-users' },
+      owner_id: { type: DataTypes.INTEGER, allowNull: false, references: { model: 'Users', key: 'id' }, onUpdate: 'CASCADE', onDelete: 'CASCADE' },
+      book_of_month_id: { type: DataTypes.INTEGER, allowNull: true, references: { model: 'Books', key: 'id' }, onUpdate: 'CASCADE', onDelete: 'SET NULL' },
+      is_private: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+      createdAt: { type: DataTypes.DATE, allowNull: false, defaultValue: sequelize.literal('CURRENT_TIMESTAMP') },
+      updatedAt: { type: DataTypes.DATE, allowNull: false, defaultValue: sequelize.literal('CURRENT_TIMESTAMP') }
+    },
+    club_members: {
+      id: { type: DataTypes.INTEGER, allowNull: false, autoIncrement: true, primaryKey: true },
+      club_id: { type: DataTypes.INTEGER, allowNull: false, references: { model: 'clubs', key: 'id' }, onUpdate: 'CASCADE', onDelete: 'CASCADE' },
+      user_id: { type: DataTypes.INTEGER, allowNull: false, references: { model: 'Users', key: 'id' }, onUpdate: 'CASCADE', onDelete: 'CASCADE' },
+      status: { type: DataTypes.ENUM('active', 'pending', 'rejected'), allowNull: false, defaultValue: 'active' },
+      createdAt: { type: DataTypes.DATE, allowNull: false, defaultValue: sequelize.literal('CURRENT_TIMESTAMP') },
+      updatedAt: { type: DataTypes.DATE, allowNull: false, defaultValue: sequelize.literal('CURRENT_TIMESTAMP') }
+    },
+    club_posts: {
+      id: { type: DataTypes.INTEGER, allowNull: false, autoIncrement: true, primaryKey: true },
+      club_id: { type: DataTypes.INTEGER, allowNull: false, references: { model: 'clubs', key: 'id' }, onUpdate: 'CASCADE', onDelete: 'CASCADE' },
+      user_id: { type: DataTypes.INTEGER, allowNull: false, references: { model: 'Users', key: 'id' }, onUpdate: 'CASCADE', onDelete: 'CASCADE' },
+      content: { type: DataTypes.TEXT, allowNull: false },
+      createdAt: { type: DataTypes.DATE, allowNull: false, defaultValue: sequelize.literal('CURRENT_TIMESTAMP') },
+      updatedAt: { type: DataTypes.DATE, allowNull: false, defaultValue: sequelize.literal('CURRENT_TIMESTAMP') }
+    }
+  };
+
+  const indexDefs = [
+    { table: 'direct_messages', fields: ['sender_id', 'recipient_id'] },
+    { table: 'user_blocks', fields: ['blocker_id', 'blocked_id'], unique: true },
+    { table: 'club_members', fields: ['club_id', 'user_id'], unique: true },
+    { table: 'club_posts', fields: ['club_id', 'createdAt'] }
+  ];
+
+  for (const [tableName, attributes] of Object.entries(tableDefs)) {
+    if (!allTables.includes(tableName)) {
+      await queryInterface.createTable(tableName, attributes);
+      console.warn(`Создана отсутствующая таблица ${tableName} для совместимости схемы.`);
+    }
+  }
+
+  for (const { table, fields, unique } of indexDefs) {
+    if (allTables.includes(table)) continue;
+    try {
+      await queryInterface.addIndex(table, fields, unique ? { unique: true } : {});
+    } catch (indexError) {
+      console.warn(`Не удалось создать индекс ${table} [${fields}]:`, indexError.message);
+    }
+  }
+};
+
 const startServer = async () => {
   try {
     await sequelize.authenticate();
@@ -285,6 +377,7 @@ const startServer = async () => {
       await ensureCompatibilityColumns();
       await ensureEmailChangeRequestsTable();
       await ensureBookDiscussionsTables();
+      await ensureClubsTables();
 
       // Расширяем ENUM статуса полки значением «dropped» (Postgres, без потери данных).
       try {

@@ -1,4 +1,4 @@
-const { Book, Genre, Review, User, UserBook, ReviewLike, BookDiscussion, BookDiscussionLike, sequelize } = require('../models');
+const { Book, Genre, Review, User, UserBook, ReviewLike, BookDiscussion, BookDiscussionLike, ForumTopic, sequelize } = require('../models');
 const { Op } = require('sequelize'); // Операторы для сложных запросов
 const { getAvatarUrl, getCoverUrl } = require('../utils/imageUrls');
 const { validateSearchQuery } = require('../utils/validators');
@@ -317,6 +317,14 @@ exports.getBookById = async (req, res) => {
       });
     }
     
+    // Форумные темы, привязанные к этой книге (book_thread)
+    const bookForumTopics = await ForumTopic.findAll({
+      where: { book_id: bookId, is_moderated: true },
+      include: [{ model: User, as: 'user', attributes: ['id', 'name'] }],
+      order: [['last_reply_at', 'DESC']],
+      limit: 5
+    });
+
     const similarBooks = await Book.findAll({
       where: {
         genre_id: book.genre_id,
@@ -409,6 +417,7 @@ exports.getBookById = async (req, res) => {
   userReview,
   discussion,
   discussionCount,
+  bookForumTopics,
   appUrl: (process.env.APP_URL || '').replace(/\/+$/, ''),
   user: req.session.user || null,
   reviewsPagination: {

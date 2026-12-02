@@ -1,0 +1,111 @@
+<div class="messages-page">
+  <div class="catalog-header" data-reveal>
+    <div>
+      <h1><i class="fas fa-paper-plane" style="color: var(--secondary-light); margin-right: .5rem;"></i>Сообщения</h1>
+      <p class="books-count">Личные диалоги с другими читателями</p>
+    </div>
+  </div>
+
+  <% if (dialogs.length === 0) { %>
+    <div class="no-books">
+      <div class="no-books-icon"><i class="fas fa-comments"></i></div>
+      <h2>Диалогов пока нет</h2>
+      <p>Начните переписку с другим читателем — например, со страницы участника клуба или автора рецензии.</p>
+      <a href="/clubs" class="btn btn-primary"><i class="fas fa-users"></i> Найти собеседника в клубах</a>
+    </div>
+  <% } else { %>
+    <div class="dialogs-list" data-reveal>
+      <% dialogs.forEach((dialog, i) => { %>
+        <a href="/messages/<%= dialog.counterpartId %>" class="dialog-row <%= dialog.unread > 0 ? 'has-unread' : '' %>" data-reveal style="--reveal-delay: <%= Math.min(i * 0.04, 0.3) %>s">
+          <img src="<%= dialog.counterpart && dialog.counterpart.avatarUrl ? dialog.counterpart.avatarUrl : '/images/avatars/default-avatar.png' %>" alt="<%= dialog.counterpart ? dialog.counterpart.name : '' %>" class="dialog-avatar">
+          <span class="dialog-main">
+            <span class="dialog-name">
+              <%= dialog.counterpart ? dialog.counterpart.name : 'Удалённый пользователь' %>
+              <% if (dialog.counterpart && dialog.counterpart.isBlocked) { %><span class="review-badge pending">заблокирован</span><% } %>
+            </span>
+            <span class="dialog-preview">
+              <% if (dialog.lastMessage.sender_id === dialog.counterpartId) { %><i class="fas fa-arrow-left" style="color: var(--secondary-light);"></i><% } %>
+              <%= String(dialog.lastMessage.content).substring(0, 80) %><%= dialog.lastMessage.content.length > 80 ? '…' : '' %>
+            </span>
+          </span>
+          <span class="dialog-side">
+            <span class="dialog-time"><%= new Date(dialog.lastMessage.createdAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }) %></span>
+            <% if (dialog.unread > 0) { %>
+              <span class="dialog-unread"><%= dialog.unread %></span>
+            <% } %>
+          </span>
+        </a>
+      <% }) %>
+    </div>
+  <% } %>
+</div>
+
+<style>
+  .dialogs-list { display: grid; gap: 0.6rem; }
+
+  .dialog-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.9rem 1.2rem;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-md);
+    text-decoration: none;
+    color: var(--text);
+    transition: var(--transition);
+  }
+
+  .dialog-row:hover {
+    transform: translateX(4px);
+    background: var(--glass-bg-strong);
+    border-color: var(--glass-border-strong);
+  }
+
+  .dialog-row.has-unread {
+    border-color: rgba(139, 92, 246, 0.5);
+    background: rgba(99, 102, 241, 0.08);
+  }
+
+  .dialog-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid rgba(255, 255, 255, 0.22);
+    flex-shrink: 0;
+  }
+
+  .dialog-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.25rem; }
+
+  .dialog-name { font-weight: 700; color: #fff; display: flex; align-items: center; gap: 0.5rem; }
+
+  .dialog-preview {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .dialog-side { display: flex; flex-direction: column; align-items: flex-end; gap: 0.4rem; flex-shrink: 0; }
+  .dialog-time { color: var(--text-faint); font-size: 0.8rem; }
+
+  .dialog-unread {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--accent), var(--secondary));
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 800;
+    box-shadow: var(--glow-accent);
+  }
+</style>

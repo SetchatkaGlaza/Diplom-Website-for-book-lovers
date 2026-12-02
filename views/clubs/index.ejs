@@ -1,0 +1,119 @@
+<div class="catalog-header" data-reveal>
+  <div>
+    <h1><i class="fas fa-users" style="color: var(--secondary-light); margin-right: .5rem;"></i>Клубы читателей</h1>
+    <p class="books-count">Совместное чтение, общие треды и книги месяца</p>
+  </div>
+  <% if (user) { %>
+    <a href="/clubs/new" class="btn btn-primary"><i class="fas fa-plus"></i> Создать клуб</a>
+  <% } %>
+</div>
+
+<% if (clubs.length === 0) { %>
+  <div class="no-books" data-reveal>
+    <div class="no-books-icon"><i class="fas fa-users"></i></div>
+    <h2>Клубов пока нет</h2>
+    <p>Станьте первым: создайте клуб, пригласите читателей и выберите книгу месяца.</p>
+    <% if (user) { %>
+      <a href="/clubs/new" class="btn btn-primary"><i class="fas fa-plus"></i> Создать первый клуб</a>
+    <% } else { %>
+      <a href="/auth/login" class="btn btn-primary"><i class="fas fa-arrow-right-to-bracket"></i> Войти, чтобы создать клуб</a>
+    <% } %>
+  </div>
+<% } else { %>
+  <div class="clubs-grid">
+    <% clubs.forEach((club, i) => { %>
+      <div class="club-card glass-card" data-reveal style="--reveal-delay: <%= Math.min(i * 0.05, 0.4) %>s">
+        <div class="club-card-head">
+          <span class="club-icon"><i class="fas <%= club.icon || 'fa-users' %>"></i></span>
+          <% if (club.is_private) { %>
+            <span class="review-badge pending"><i class="fas fa-lock"></i> приватный</span>
+          <% } %>
+        </div>
+        <h3 class="club-name"><a href="/clubs/<%= club.id %>"><%= club.name %></a></h3>
+        <% if (club.description) { %>
+          <p class="club-desc"><%= String(club.description).substring(0, 120) %><%= club.description.length > 120 ? '…' : '' %></p>
+        <% } %>
+        <% if (club.bookOfMonth) { %>
+          <div class="club-book">
+            <img src="<%= club.bookOfMonth.coverUrl || '/images/covers/default-book-cover.jpg' %>" alt="<%= club.bookOfMonth.title %>">
+            <div>
+              <small><i class="fas fa-book-open"></i> Книга месяца</small>
+              <strong><%= club.bookOfMonth.title %></strong>
+              <span><%= club.bookOfMonth.author %></span>
+            </div>
+          </div>
+        <% } %>
+        <div class="club-meta">
+          <span><i class="fas fa-user-group"></i> <%= club.membersCount %></span>
+          <span><i class="fas fa-crown"></i> <%= club.owner ? club.owner.name : '' %></span>
+        </div>
+        <div class="club-card-actions">
+          <a href="/clubs/<%= club.id %>" class="btn btn-outline btn-sm">Открыть</a>
+          <% if (user && !club.isMember && !club.isOwner) { %>
+            <% if (club.is_private) { %>
+              <span class="btn btn-ghost btn-sm" title="Вступление по заявке"><i class="fas fa-lock"></i> По заявке</span>
+            <% } else { %>
+              <form action="/clubs/<%= club.id %>/join" method="POST" class="inline-form">
+                <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+                <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-user-plus"></i> Вступить</button>
+              </form>
+            <% } %>
+          <% } else if (club.isMember) { %>
+            <span class="btn btn-ghost btn-sm"><i class="fas fa-circle-check"></i> Вы участник</span>
+          <% } %>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+<% } %>
+
+<style>
+  .clubs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 1.3rem;
+  }
+
+  .club-card { padding: 1.4rem 1.5rem; display: flex; flex-direction: column; gap: 0.7rem; }
+
+  .club-card-head { display: flex; justify-content: space-between; align-items: center; }
+
+  .club-icon {
+    width: 46px;
+    height: 46px;
+    display: grid;
+    place-items: center;
+    border-radius: 14px;
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    color: #fff;
+    font-size: 1.2rem;
+    box-shadow: var(--glow-primary);
+  }
+
+  .club-name { margin: 0; font-size: 1.15rem; }
+  .club-name a { color: #fff; text-decoration: none; }
+  .club-name a:hover { color: var(--secondary-light); }
+
+  .club-desc { color: var(--text-muted); font-size: 0.9rem; line-height: 1.55; margin: 0; }
+
+  .club-book {
+    display: flex;
+    gap: 0.8rem;
+    align-items: center;
+    background: rgba(15, 10, 40, 0.4);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-md);
+    padding: 0.6rem 0.8rem;
+  }
+
+  .club-book img { width: 42px; height: 60px; object-fit: cover; border-radius: 6px; flex-shrink: 0; }
+  .club-book div { display: flex; flex-direction: column; min-width: 0; }
+  .club-book small { color: var(--gold); font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+  .club-book strong { color: #fff; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .club-book span { color: var(--text-faint); font-size: 0.8rem; }
+
+  .club-meta { display: flex; gap: 1.1rem; color: var(--text-faint); font-size: 0.85rem; }
+  .club-meta i { color: var(--secondary-light); width: 16px; }
+
+  .club-card-actions { display: flex; gap: 0.5rem; margin-top: auto; align-items: center; }
+</style>

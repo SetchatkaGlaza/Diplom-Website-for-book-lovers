@@ -51,6 +51,9 @@
               <h3 class="topic-title">
                 <a href="/forum/topic/<%= topic.id %>"><%= topic.title %></a>
               </h3>
+              <% if (topic.book) { %>
+                <a href="/books/<%= topic.book.id %>" class="topic-book-chip" title="Обсуждается книга: <%= topic.book.title %>"><i class="fas fa-book"></i> <%= topic.book.title %></a>
+              <% } %>
               
               <div class="topic-meta">
                 <div class="topic-author">
@@ -103,6 +106,9 @@
               <h3 class="topic-title">
                 <a href="/forum/topic/<%= topic.id %>"><%= topic.title %></a>
               </h3>
+              <% if (topic.book) { %>
+                <a href="/books/<%= topic.book.id %>" class="topic-book-chip" title="Обсуждается книга: <%= topic.book.title %>"><i class="fas fa-book"></i> <%= topic.book.title %></a>
+              <% } %>
               
               <div class="topic-meta">
                 <div class="topic-author">
@@ -571,4 +577,26 @@
       flex-wrap: wrap;
     }
   }
+
+  .topic-book-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0.15rem 0 0.4rem;
+    padding: 0.18rem 0.6rem;
+    border-radius: 999px;
+    background: rgba(139, 92, 246, 0.16);
+    border: 1px solid rgba(139, 92, 246, 0.35);
+    color: #ddd6fe;
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-decoration: none;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: var(--transition);
+  }
+  .topic-book-chip:hover { background: rgba(139, 92, 246, 0.28); color: #fff; }
+  .topic-book-chip i { font-size: 0.72rem; }
 </style>

@@ -11,6 +11,22 @@
   <!-- Заголовок темы -->
   <div class="topic-header">
     <h1 class="topic-title"><%= topic.title %></h1>
+    <% if (!topic.is_moderated) { %>
+      <div class="alert alert-warning" style="max-width: 100%; margin: 0 0 1rem;">
+        <i class="fas fa-clock"></i>
+        <span>Тема ожидает модерации — сейчас её видите только вы.</span>
+      </div>
+    <% } %>
+    <% if (typeof topicBook !== 'undefined' && topicBook) { %>
+      <a href="/books/<%= topicBook.id %>" class="topic-book-link">
+        <img src="<%= topicBook.coverUrl || '/images/covers/default-book-cover.jpg' %>" alt="<%= topicBook.title %>">
+        <span>
+          <small><i class="fas fa-book"></i> Обсуждается книга</small>
+          <strong><%= topicBook.title %> — <%= topicBook.author %></strong>
+        </span>
+        <i class="fas fa-arrow-right"></i>
+      </a>
+    <% } %>
 
     <div class="topic-info">
       <div class="topic-author">
@@ -992,4 +1008,25 @@
     .post-footer { flex-direction: column; }
     .action-btn, .quote-btn, .like-btn { width: 100%; min-width: auto; justify-content: center; }
   }
+
+  /* Привязка темы к книге */
+  .topic-book-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 0.6rem 1rem;
+    border-radius: 14px;
+    background: rgba(139, 92, 246, 0.14);
+    border: 1px solid rgba(139, 92, 246, 0.35);
+    text-decoration: none;
+    margin-bottom: 1.1rem;
+    transition: var(--transition);
+    max-width: 480px;
+  }
+  .topic-book-link:hover { background: rgba(139, 92, 246, 0.24); transform: translateX(3px); }
+  .topic-book-link img { width: 42px; height: 60px; object-fit: cover; border-radius: 6px; box-shadow: var(--shadow-sm); }
+  .topic-book-link span { display: flex; flex-direction: column; min-width: 0; text-align: left; }
+  .topic-book-link small { color: #ddd6fe; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+  .topic-book-link strong { color: #fff; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topic-book-link > i { color: var(--secondary-light); margin-left: auto; }
 </style>

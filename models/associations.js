@@ -6,6 +6,12 @@ const UserBook = require('./UserBook');
 const ReviewLike = require('./ReviewLike');
 const BookDiscussion = require('./BookDiscussion');
 const BookDiscussionLike = require('./BookDiscussionLike');
+const DirectMessage = require('./DirectMessage');
+const UserBlock = require('./UserBlock');
+const UserReport = require('./UserReport');
+const Club = require('./Club');
+const ClubMember = require('./ClubMember');
+const ClubPost = require('./ClubPost');
 const PasswordReset = require('./PasswordReset');
 const LoginAttempt = require('./LoginAttempt');
 const Notification = require('./Notification');
@@ -382,4 +388,131 @@ User.hasMany(BookDiscussionLike, {
   foreignKey: 'user_id',
   as: 'discussionReactions',
   onDelete: 'CASCADE'
+});
+
+
+// ===== Привязка тем форума к книгам =====
+Book.hasMany(ForumTopic, {
+  foreignKey: 'book_id',
+  as: 'bookTopics',
+  onDelete: 'SET NULL'
+});
+
+ForumTopic.belongsTo(Book, {
+  foreignKey: 'book_id',
+  as: 'book'
+});
+
+// ===== Личные чаты =====
+DirectMessage.belongsTo(User, {
+  foreignKey: 'sender_id',
+  as: 'sender',
+  onDelete: 'CASCADE'
+});
+
+DirectMessage.belongsTo(User, {
+  foreignKey: 'recipient_id',
+  as: 'recipient',
+  onDelete: 'CASCADE'
+});
+
+User.hasMany(DirectMessage, {
+  foreignKey: 'sender_id',
+  as: 'sentMessages',
+  onDelete: 'CASCADE'
+});
+
+User.hasMany(DirectMessage, {
+  foreignKey: 'recipient_id',
+  as: 'receivedMessages',
+  onDelete: 'CASCADE'
+});
+
+UserBlock.belongsTo(User, {
+  foreignKey: 'blocker_id',
+  as: 'blocker',
+  onDelete: 'CASCADE'
+});
+
+UserBlock.belongsTo(User, {
+  foreignKey: 'blocked_id',
+  as: 'blockedUser',
+  onDelete: 'CASCADE'
+});
+
+UserReport.belongsTo(User, {
+  foreignKey: 'reporter_id',
+  as: 'reporter',
+  onDelete: 'CASCADE'
+});
+
+UserReport.belongsTo(User, {
+  foreignKey: 'reported_user_id',
+  as: 'reportedUser',
+  onDelete: 'CASCADE'
+});
+
+// ===== Клубы =====
+Club.belongsTo(User, {
+  foreignKey: 'owner_id',
+  as: 'owner',
+  onDelete: 'CASCADE'
+});
+
+Club.belongsTo(Book, {
+  foreignKey: 'book_of_month_id',
+  as: 'bookOfMonth'
+});
+
+Club.hasMany(ClubMember, {
+  foreignKey: 'club_id',
+  as: 'memberships',
+  onDelete: 'CASCADE'
+});
+
+Club.hasMany(ClubPost, {
+  foreignKey: 'club_id',
+  as: 'wallPosts',
+  onDelete: 'CASCADE'
+});
+
+ClubMember.belongsTo(User, {
+  foreignKey: 'user_id',
+  as: 'user',
+  onDelete: 'CASCADE'
+});
+
+ClubMember.belongsTo(Club, {
+  foreignKey: 'club_id',
+  as: 'club',
+  onDelete: 'CASCADE'
+});
+
+ClubPost.belongsTo(User, {
+  foreignKey: 'user_id',
+  as: 'user',
+  onDelete: 'CASCADE'
+});
+
+ClubPost.belongsTo(Club, {
+  foreignKey: 'club_id',
+  as: 'club',
+  onDelete: 'CASCADE'
+});
+
+User.hasMany(ClubMember, {
+  foreignKey: 'user_id',
+  as: 'clubMemberships',
+  onDelete: 'CASCADE'
+});
+
+User.hasMany(ClubPost, {
+  foreignKey: 'user_id',
+  as: 'clubPosts',
+  onDelete: 'CASCADE'
+});
+
+Club.hasMany(ClubMember, {
+  foreignKey: 'club_id',
+  as: 'joinRequests'
 });

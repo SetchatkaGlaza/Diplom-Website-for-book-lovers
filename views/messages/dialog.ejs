@@ -1,0 +1,196 @@
+<div class="dialog-page">
+  <div class="catalog-header" data-reveal>
+    <div style="display: flex; align-items: center; gap: 1rem;">
+      <a href="/messages" class="btn btn-ghost btn-sm" aria-label="К списку диалогов"><i class="fas fa-arrow-left"></i></a>
+      <img src="<%= counterpart.avatarUrl || '/images/avatars/default-avatar.png' %>" alt="<%= counterpart.name %>" class="dialog-avatar" style="width: 44px; height: 44px;">
+      <div>
+        <h1 style="margin: 0;"><%= counterpart.name %></h1>
+        <p class="books-count">Личный диалог · на сайте с <%= new Date(counterpart.createdAt).toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' }) %></p>
+      </div>
+    </div>
+    <div class="dialog-header-actions">
+      <form action="/messages/<%= counterpart.id %>/block" method="POST" class="inline-form">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+        <button type="submit" class="btn btn-ghost btn-sm">
+          <i class="fas fa-ban"></i> <span id="block-label"><%= isBlockedByMe ? 'Разблокировать' : 'Заблокировать' %></span>
+        </button>
+      </form>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('report-dialog').open = !document.getElementById('report-dialog').open">
+        <i class="fas fa-flag"></i> Жалоба
+      </button>
+    </div>
+  </div>
+
+  <details id="report-dialog" class="report-dialog" data-reveal>
+    <summary><i class="fas fa-flag"></i> Пожаловаться на пользователя</summary>
+    <form action="/messages/<%= counterpart.id %>/report" method="POST" class="report-form">
+      <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+      <textarea name="reason" rows="3" required minlength="5" maxlength="1000" placeholder="Опишите проблему: спам, оскорбления, реклама..."></textarea>
+      <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-paper-plane"></i> Отправить жалобу</button>
+    </form>
+  </details>
+
+  <!-- Лента сообщений -->
+  <div class="chat-window" id="chat-window" data-reveal>
+    <% if (messages.length === 0) { %>
+      <div class="chat-empty">
+        <i class="fas fa-comments fa-2x"></i>
+        <p>Сообщений ещё нет. Напишите первое!</p>
+      </div>
+    <% } else { %>
+      <% messages.forEach(msg => { %>
+        <div class="chat-bubble <%= msg.sender_id === counterpart.id ? 'them' : 'me' %> <%= !msg.is_read && msg.sender_id === counterpart.id ? 'unread' : '' %>">
+          <p class="chat-text"><%= msg.content %></p>
+          <span class="chat-time">
+            <%= new Date(msg.createdAt).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) %>
+            <% if (msg.sender_id !== counterpart.id) { %>
+              <i class="fas <%= msg.is_read ? 'fa-check-double' : 'fa-check' %>"></i>
+            <% } %>
+          </span>
+        </div>
+      <% }) %>
+    <% } %>
+  </div>
+
+  <!-- Форма отправки -->
+  <% if (typeof canSend !== 'undefined' && !canSend) { %>
+    <div class="chat-form-locked alert alert-error">
+      <i class="fas fa-ban"></i>
+      <%= isBlockedByMe
+        ? 'Отправка сообщений недоступна: вы заблокировали этого пользователя.'
+        : 'Отправка сообщений недоступна: пользователь ограничил переписку с вами.' %>
+    </div>
+  <% } else { %>
+    <form action="/messages/<%= counterpart.id %>" method="POST" class="chat-form" data-reveal>
+      <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+      <textarea name="content" rows="2" required minlength="1" maxlength="3000" placeholder="Напишите сообщение... (Enter — отправить)" id="chat-input"></textarea>
+      <button type="submit" class="btn btn-primary"><i class="fas fa-paper-plane"></i></button>
+    </form>
+  <% } %>
+</div>
+
+<script>
+  // Прокрутка вниз к последнему сообщению
+  const chatWindow = document.getElementById('chat-window');
+  if (chatWindow) chatWindow.scrollTop = chatWindow.scrollHeight;
+
+  // Ctrl+Enter / Enter отправка
+  const input = document.getElementById('chat-input');
+  input?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      input.form.submit();
+    }
+  });
+</script>
+
+<style>
+  .dialog-header-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+
+  .report-dialog {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-md);
+    padding: 0.8rem 1.1rem;
+    margin-bottom: 1.2rem;
+    color: var(--text-muted);
+  }
+
+  .report-dialog summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .report-dialog summary:hover { color: #fff; }
+  .report-dialog[open] summary { margin-bottom: 0.8rem; color: #fda4af; }
+
+  .report-form { display: flex; gap: 0.7rem; align-items: flex-end; flex-wrap: wrap; }
+  .report-form textarea { flex: 1; min-width: 240px; }
+
+  .chat-window {
+    height: 52vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: 1.2rem;
+    background: rgba(15, 10, 40, 0.42);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-lg);
+    margin-bottom: 1rem;
+    scroll-behavior: smooth;
+  }
+
+  .chat-empty { text-align: center; color: var(--text-muted); margin: auto; }
+  .chat-empty i { color: var(--secondary-light); margin-bottom: 0.6rem; }
+
+  .chat-bubble {
+    max-width: 76%;
+    padding: 0.7rem 1rem;
+    border-radius: 18px;
+    animation: chatIn 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes chatIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .chat-bubble.them {
+    align-self: flex-start;
+    background: var(--glass-bg-strong);
+    border: 1px solid var(--glass-border);
+    border-bottom-left-radius: 6px;
+  }
+
+  .chat-bubble.me {
+    align-self: flex-end;
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    border-bottom-right-radius: 6px;
+    box-shadow: var(--glow-primary);
+  }
+
+  .chat-bubble.unread { box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.5); }
+
+  .chat-text { margin: 0; color: #fff; line-height: 1.55; white-space: pre-wrap; word-break: break-word; font-size: 0.94rem; }
+  .chat-bubble.them .chat-text { color: var(--text); }
+
+  .chat-time {
+    display: block;
+    text-align: right;
+    font-size: 0.7rem;
+    color: rgba(255, 255, 255, 0.65);
+    margin-top: 0.3rem;
+  }
+  .chat-bubble.them .chat-time { color: var(--text-faint); }
+
+  .chat-form {
+    display: flex;
+    gap: 0.6rem;
+    align-items: flex-end;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border-strong);
+    border-radius: var(--radius-lg);
+    padding: 0.6rem;
+  }
+
+  .chat-form textarea {
+    flex: 1;
+    resize: none;
+    min-height: 44px;
+    background: transparent;
+    border: none;
+  }
+
+  .chat-form textarea:focus { box-shadow: none; background: transparent; }
+
+  @media (max-width: 600px) {
+    .chat-bubble { max-width: 88%; }
+    .chat-window { height: 46vh; }
+  }
+</style>

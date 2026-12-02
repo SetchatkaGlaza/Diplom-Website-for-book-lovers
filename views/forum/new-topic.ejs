@@ -22,6 +22,19 @@
       <label for="category_id">
         <i class="fas fa-folder"></i> Категория
       </label>
+      <div class="form-group">
+        <label for="book_id">Привязать к книге <small>(необязательно)</small></label>
+        <select id="book_id" name="book_id">
+          <option value="">Без привязки к книге</option>
+          <% books.forEach(b => { %>
+            <option value="<%= b.id %>" <%= (formData && formData.book_id == b.id) || (bookId && bookId == b.id) ? 'selected' : '' %>>
+              <%= b.title %> — <%= b.author %>
+            </option>
+          <% }) %>
+        </select>
+        <small class="field-hint">Тема появится на странице книги как обсуждение на форуме</small>
+      </div>
+      
       <select id="category_id" name="category_id" required>
         <option value="">-- Выберите категорию --</option>
         <% categories.forEach(category => { %>
@@ -193,4 +206,6 @@
       flex-direction: column;
     }
   }
+
+  .field-hint { display: block; margin-top: 0.35rem; color: rgba(226,232,240,0.6); font-size: 0.82rem; }
 </style>

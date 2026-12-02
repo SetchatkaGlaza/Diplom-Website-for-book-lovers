@@ -1,0 +1,31 @@
+<div class="shelf-edit-page">
+  <div class="section-head" data-reveal>
+    <h2 class="section-title"><i class="fas fa-plus"></i> Создать клуб</h2>
+    <a href="/clubs" class="section-link"><i class="fas fa-arrow-left"></i> Ко всем клубам</a>
+  </div>
+
+  <form action="/clubs/new" method="POST" class="shelf-edit-form glass-card" data-reveal style="max-width: 640px;">
+    <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+
+    <div class="filter-group">
+      <label for="name">Название клуба</label>
+      <input type="text" id="name" name="name" required minlength="3" maxlength="100" placeholder="Например: Клуб ночной фантастики">
+    </div>
+
+    <div class="filter-group">
+      <label for="description">Описание</label>
+      <textarea id="description" name="description" rows="5" maxlength="2000" placeholder="Чем занимается клуб, кого вы ждёте, как проходят встречи..."></textarea>
+    </div>
+
+    <label class="spoiler-toggle">
+      <input type="checkbox" name="is_private">
+      <span class="spoiler-toggle-box"><i class="fas fa-lock"></i></span>
+      <span>Приватный клуб — вступление только по заявке, владелец одобряет вручную</span>
+    </label>
+
+    <div class="shelf-edit-actions">
+      <button type="submit" class="btn btn-primary"><i class="fas fa-users"></i> Создать клуб</button>
+      <a href="/clubs" class="btn btn-ghost">Отмена</a>
+    </div>
+  </form>
+</div>
