@@ -9,6 +9,8 @@
  * до загрузки моделей (ENUM→STRING, JSONB→JSON, снятие self-FK).
  */
 const bcrypt = require('bcrypt');
+const fs = require('fs');
+const path = require('path');
 const {
   User, Genre, Book, Review, UserBook,
   ForumCategory, ForumTopic, ForumPost,
@@ -18,6 +20,24 @@ const {
 } = require('../models');
 const { recalcBookRating } = require('../services/bookStats');
 const sequelize = require('../config/database');
+
+
+// Обложки (финальный визуал): AI-обложки для ключевых книг,
+// для остальных — процедурные SVG (scripts/generate-covers.js).
+const AI_COVER_SLUGS = new Set([
+  'vojna-i-mir', 'master-i-margarita', 'dyuna', 'prestuplenie-i-nakazanie',
+  '1984', 'gordost-i-predubezhdenie', 'vlastelin-kolec', 'igra-prestolov',
+  'ono', 'tri-tovarisha'
+]);
+
+function coverFileFor(title, genre) {
+  const slugify = require('slugify');
+  const slug = slugify(title, { lower: true, locale: 'ru', strict: true }) || 'default';
+  if (AI_COVER_SLUGS.has(slug)) return `cover-${slug}.jpg`;
+  const svgPath = path.join(__dirname, '..', 'public', 'images', 'covers', 'svg', `cover-${slug}.svg`);
+  if (fs.existsSync(svgPath)) return `svg/cover-${slug}.svg`;
+  return 'default-book-cover.jpg';
+}
 
 const GENRES = ['Классика', 'Фантастика', 'Фэнтези', 'Детектив', 'Роман', 'Психология', 'Приключения', 'Ужасы'];
 
@@ -157,7 +177,7 @@ async function seedDemo({ sequelize: targetSequelize, mode = 'seed' } = {}) {
       pages: data.pages,
       publisher: data.publisher,
       description: data.description,
-      cover_image: 'default-book-cover.jpg',
+      cover_image: coverFileFor(data.title, data.genre),
       views_count: 150 + ((idx * 37) % 320)
     });
     bookByTitle[data.title] = createdBook;

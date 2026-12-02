@@ -81,9 +81,18 @@ exports.getHome = async (req, res) => {
         book: decorateBook(item.book)
       }));
 
+    // Герой: книги с AI-обложками (фиксированный визуальный набор главной)
+    const heroSlugs = ['vojna-i-mir', 'master-i-margarita', 'dyuna', 'ono'];
+    const heroRaw = await Book.findAll({ where: { cover_image: heroSlugs.map((s) => `cover-${s}.jpg`) } });
+    const heroOrder = new Map(heroSlugs.map((slug, i) => [`cover-${slug}.jpg`, i]));
+    const heroBooks = heroRaw
+      .sort((a, b) => (heroOrder.get(a.cover_image) || 0) - (heroOrder.get(b.cover_image) || 0))
+      .map(decorateBook);
+
     res.render('index', {
       title: 'Главная',
       stats,
+      heroBooks,
       popularBooks: popularBooks.map(decorateBook),
       bestBook: bestBook ? decorateBook(bestBook) : null,
       freshReviews: reviewsList,
@@ -96,6 +105,7 @@ exports.getHome = async (req, res) => {
     res.render('index', {
       title: 'Главная',
       stats: EMPTY_STATS,
+      heroBooks: [],
       popularBooks: [],
       bestBook: null,
       freshReviews: [],

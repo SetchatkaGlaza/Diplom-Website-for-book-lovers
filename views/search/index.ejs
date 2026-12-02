@@ -1,0 +1,113 @@
+<div class="search-page">
+  <div class="catalog-header" data-reveal>
+    <h1><i class="fas fa-magnifying-glass"></i> Поиск по сайту</h1>
+    <p class="books-count">Книги, авторы, темы форума и читатели — в одном месте</p>
+  </div>
+
+  <form action="/search" method="GET" class="global-search-form" data-reveal>
+    <input type="search" name="q" value="<%= query %>" placeholder="Например: Булгаков, Дюна, классика…" autofocus autocomplete="off">
+    <button type="submit" class="btn btn-primary"><i class="fas fa-magnifying-glass"></i> Искать</button>
+  </form>
+
+  <% if (!searched) { %>
+    <div class="search-hints" data-reveal>
+      <h3>Попробуйте найти</h3>
+      <div class="search-hint-chips">
+        <a href="/search?q=Булгаков" class="hint-chip">Булгаков</a>
+        <a href="/search?q=Дюна" class="hint-chip">Дюна</a>
+        <a href="/search?q=Толстой" class="hint-chip">Толстой</a>
+        <a href="/search?q=фантастика" class="hint-chip">фантастика</a>
+        <a href="/search?q=психология" class="hint-chip">психология</a>
+        <a href="/search?q=детектив" class="hint-chip">детектив</a>
+      </div>
+    </div>
+  <% } else { %>
+    <% const nothing = totals.books + totals.authors + totals.topics + totals.users === 0; %>
+    <% if (nothing) { %>
+      <div class="empty-state" data-reveal>
+        <i class="fas fa-magnifying-glass fa-3x"></i>
+        <h3>По запросу «<%= query %>» ничего не нашлось</h3>
+        <p>Попробуйте другое слово — например, фамилию автора или часть названия.</p>
+        <a href="/books" class="btn btn-primary"><i class="fas fa-book"></i> Открыть каталог</a>
+      </div>
+    <% } %>
+
+    <% if (results.books.length > 0) { %>
+      <section class="home-section" data-reveal>
+        <div class="section-head">
+          <h2 class="section-title"><i class="fas fa-book"></i> Книги <%= totals.books ? `(${totals.books})` : '' %></h2>
+          <a href="/books?search=<%= encodeURIComponent(query) %>" class="section-link">Все книги <i class="fas fa-arrow-right"></i></a>
+        </div>
+        <div class="books-grid">
+          <% results.books.forEach(book => { %>
+            <%- include('../partials/book-card', { book }) %>
+          <% }) %>
+        </div>
+      </section>
+    <% } %>
+
+    <% if (results.authors.length > 0) { %>
+      <section class="home-section" data-reveal>
+        <div class="section-head">
+          <h2 class="section-title"><i class="fas fa-feather-pointed"></i> Авторы</h2>
+        </div>
+        <div class="search-cards">
+          <% results.authors.forEach(author => { %>
+            <a href="/authors/<%= author.slug %>" class="search-card glass-card">
+              <span class="search-card-icon"><i class="fas fa-feather-pointed"></i></span>
+              <span class="search-card-body">
+                <strong><%= author.name %></strong>
+                <small><i class="fas fa-book"></i> <%= author.booksCount %> книг в каталоге</small>
+              </span>
+              <i class="fas fa-arrow-right search-card-arrow"></i>
+            </a>
+          <% }) %>
+        </div>
+      </section>
+    <% } %>
+
+    <% if (results.topics.length > 0) { %>
+      <section class="home-section" data-reveal>
+        <div class="section-head">
+          <h2 class="section-title"><i class="fas fa-comments"></i> Темы форума</h2>
+        </div>
+        <div class="search-cards">
+          <% results.topics.forEach(topic => { %>
+            <a href="/forum/topic/<%= topic.id %>" class="search-card glass-card">
+              <span class="search-card-icon"><i class="fas fa-comments"></i></span>
+              <span class="search-card-body">
+                <strong><%= topic.title %></strong>
+                <small>
+                  <%= topic.userName ? 'автор: ' + topic.userName + ' · ' : '' %>
+                  <%= topic.replies %> ответов · <%= topic.views %> просмотров
+                  <% if (topic.bookTitle) { %> · книга: <%= topic.bookTitle %><% } %>
+                </small>
+              </span>
+              <i class="fas fa-arrow-right search-card-arrow"></i>
+            </a>
+          <% }) %>
+        </div>
+      </section>
+    <% } %>
+
+    <% if (results.users.length > 0) { %>
+      <section class="home-section" data-reveal>
+        <div class="section-head">
+          <h2 class="section-title"><i class="fas fa-users"></i> Читатели</h2>
+        </div>
+        <div class="search-cards">
+          <% results.users.forEach(foundUser => { %>
+            <a href="/profile/<%= foundUser.id %>" class="search-card glass-card">
+              <img src="<%= foundUser.avatarUrl %>" alt="" class="search-card-avatar">
+              <span class="search-card-body">
+                <strong><%= foundUser.name %></strong>
+                <% if (foundUser.bio) { %><small><%= foundUser.bio.length > 80 ? foundUser.bio.slice(0, 80) + '…' : foundUser.bio %></small><% } %>
+              </span>
+              <i class="fas fa-arrow-right search-card-arrow"></i>
+            </a>
+          <% }) %>
+        </div>
+      </section>
+    <% } %>
+  <% } %>
+</div>

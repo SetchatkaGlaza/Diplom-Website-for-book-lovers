@@ -1,26 +1,20 @@
 document.addEventListener('DOMContentLoaded', () => {
   const mobileMenuBtn = document.getElementById('mobile-menu-btn');
-  const navMenu = document.getElementById('nav-menu');
+  const mobileMenu = document.getElementById('nav-menu-mobile');
 
-  if (mobileMenuBtn && navMenu) {
+  if (mobileMenuBtn && mobileMenu) {
     mobileMenuBtn.addEventListener('click', () => {
-      navMenu.classList.toggle('active');
-
+      const isOpen = mobileMenu.classList.toggle('active');
       const icon = mobileMenuBtn.querySelector('i');
-      if (navMenu.classList.contains('active')) {
-        icon.className = 'fas fa-times';
-        document.body.classList.add('menu-open');
-      } else {
-        icon.className = 'fas fa-bars';
-        document.body.classList.remove('menu-open');
-      }
+      icon.className = isOpen ? 'fas fa-times' : 'fas fa-bars';
+      document.body.classList.toggle('menu-open', isOpen);
     });
 
-    navMenu.querySelectorAll('a').forEach(link => {
+    mobileMenu.querySelectorAll('a').forEach((link) => {
       link.addEventListener('click', () => {
-        navMenu.classList.remove('active');
+        mobileMenu.classList.remove('active');
         const icon = mobileMenuBtn.querySelector('i');
-        icon.className = 'fas fa-bars';
+        if (icon) icon.className = 'fas fa-bars';
         document.body.classList.remove('menu-open');
       });
     });

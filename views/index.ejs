@@ -17,10 +17,9 @@
     <button type="button" class="btn btn-ghost" id="lucky-btn"><i class="fas fa-dice"></i> Мне повезёт</button>
   </div>
 
-  <div class="hero-book"><img src="/images/covers/default-book-cover.jpg" alt="Книга"></div>
-  <div class="hero-book"><img src="/images/covers/default-book-cover.jpg" alt="Книга"></div>
-  <div class="hero-book"><img src="/images/covers/default-book-cover.jpg" alt="Книга"></div>
-  <div class="hero-book"><img src="/images/covers/default-book-cover.jpg" alt="Книга"></div>
+  <% (heroBooks && heroBooks.length ? heroBooks : [{ coverUrl: '/images/covers/default-book-cover.jpg', title: 'Книгоманы' }, { coverUrl: '/images/covers/svg/cover-graf-monte-kristo.svg', title: 'Книгоманы' }, { coverUrl: '/images/covers/svg/cover-anna-karenina.svg', title: 'Книгоманы' }, { coverUrl: '/images/covers/svg/cover-drakula.svg', title: 'Книгоманы' }]).slice(0, 4).forEach((hb, i) => { %>
+    <div class="hero-book hero-book-<%= i + 1 %>"><a href="<%= hb.id ? '/books/' + hb.id : '/books' %>" aria-label="<%= hb.title %>"><img src="<%= hb.coverUrl %>" alt="<%= hb.title %>" loading="lazy"></a></div>
+  <% }) %>
 </section>
 
 <div class="stats" data-reveal>

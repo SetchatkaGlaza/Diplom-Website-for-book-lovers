@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="900" viewBox="0 0 600 900" role="img" aria-label="Собачье сердце">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1e3a5f"/>
+      <stop offset="1" stop-color="#2d5a88"/>
+    </linearGradient>
+    <linearGradient id="band" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#d4a855" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#d4a855" stop-opacity="0.25"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="900" fill="url(#bg)"/>
+  <g>
+    <circle cx="520" cy="150" r="90" fill="none" stroke="#d4a855" stroke-opacity="0.05" stroke-width="1.5"/>
+    <circle cx="520" cy="150" r="145" fill="none" stroke="#d4a855" stroke-opacity="0.08" stroke-width="1.5"/>
+    <circle cx="520" cy="150" r="200" fill="none" stroke="#d4a855" stroke-opacity="0.11" stroke-width="1.5"/>
+    <circle cx="520" cy="150" r="255" fill="none" stroke="#d4a855" stroke-opacity="0.05" stroke-width="1.5"/>
+    <circle cx="520" cy="150" r="310" fill="none" stroke="#d4a855" stroke-opacity="0.08" stroke-width="1.5"/>
+  </g>
+  <rect x="0" y="0" width="600" height="900" fill="url(#bg)" opacity="0.25"/>
+  <g>
+    <circle cx="40" cy="660" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="102" cy="660" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="164" cy="660" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="226" cy="660" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="288" cy="660" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="350" cy="660" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="412" cy="660" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="474" cy="660" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="40" cy="706" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="102" cy="706" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="164" cy="706" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="226" cy="706" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="288" cy="706" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="350" cy="706" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="412" cy="706" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="474" cy="706" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="40" cy="752" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="102" cy="752" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="164" cy="752" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="226" cy="752" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="288" cy="752" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="350" cy="752" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="412" cy="752" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="474" cy="752" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="40" cy="798" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="102" cy="798" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="164" cy="798" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="226" cy="798" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="288" cy="798" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="350" cy="798" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="412" cy="798" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="474" cy="798" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="40" cy="844" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="102" cy="844" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="164" cy="844" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="226" cy="844" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="288" cy="844" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="350" cy="844" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="412" cy="844" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+    <circle cx="474" cy="844" r="1.4" fill="#d4a855" fill-opacity="0.22"/>
+  </g>
+  <text x="500" y="620" font-family="Georgia, 'Times New Roman', serif" font-size="380" font-weight="bold" fill="#d4a855" fill-opacity="0.10" text-anchor="end">С</text>
+  <rect x="60" y="330" width="120" height="6" rx="3" fill="url(#band)"/>
+  <text x="60" y="300" font-family="Arial, sans-serif" font-size="22" letter-spacing="6" fill="#d4a855" fill-opacity="0.85">КЛАССИКА</text>
+  <text font-family="Georgia, 'Times New Roman', serif" font-weight="bold" font-size="68" fill="#f5efe0">
+    <tspan x="60" dy="0">Собачье</tspan>
+      <tspan x="60" dy="64">сердце</tspan>
+  </text>
+  <text x="60" y="618" font-family="Arial, sans-serif" font-size="26" letter-spacing="3" fill="#d4a855">МИХАИЛ БУЛГАКОВ</text>
+  <text x="60" y="664" font-family="Arial, sans-serif" font-size="20" fill="#f5efe0" fill-opacity="0.45">1925</text>
+  <rect x="0" y="872" width="600" height="28" fill="#d4a855" fill-opacity="0.28"/>
+  <rect x="0" y="0" width="14" height="900" fill="#000" fill-opacity="0.35"/>
+  <rect x="14" y="0" width="4" height="900" fill="#fff" fill-opacity="0.06"/>
+</svg>
