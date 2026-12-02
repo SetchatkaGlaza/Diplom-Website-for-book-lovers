@@ -1,164 +1,174 @@
-<div class="auth-container">
-  <div class="auth-card">
-    <div class="auth-header">
-      <div class="auth-icon">
-        <i class="fas fa-user-plus"></i>
-      </div>
-      <h1>Создать аккаунт</h1>
-      <p>Заполните поля ниже.</p>
+<div class="auth-split">
+  <!-- Витрина: атмосферная иллюстрация -->
+  <div class="auth-visual auth-visual-register" aria-hidden="true">
+    <div class="auth-visual-content">
+      <span class="auth-visual-eyebrow"><i class="fas fa-book-open-reader"></i> Присоединяйтесь</span>
+      <h2>Полка мечты<br>начинается здесь</h2>
+      <p>Бесплатный аккаунт за минуту: читайте, оценивайте и обсуждайте книги с такими же книгоманами.</p>
+      <ul class="auth-visual-points">
+        <li><i class="fas fa-layer-group"></i> Полки, статусы и личные оценки</li>
+        <li><i class="fas fa-trophy"></i> Достижения за чтение</li>
+        <li><i class="fas fa-users"></i> Клубы месяца и живые обсуждения</li>
+      </ul>
     </div>
-    
-    <!-- Вывод ошибок -->
-    <% if (locals.errors && errors.length > 0) { %>
-      <div class="alert alert-danger">
-        <i class="fas fa-exclamation-circle"></i>
-        <ul>
-          <% errors.forEach(error => { %>
-            <li><%= error.msg %></li>
-          <% }) %>
-        </ul>
+  </div>
+
+  <!-- Форма -->
+  <div class="auth-panel">
+    <div class="auth-panel-inner">
+      <div class="auth-brand-row">
+        <span class="logo-mark"><i class="fas fa-book-open"></i></span>
+        <span class="auth-brand-name">Книгоманы</span>
       </div>
-    <% } %>
-    
-    <!-- Вывод flash-сообщений (если есть) -->
-    <% if (locals.error_msg && error_msg.length > 0) { %>
-      <div class="alert alert-danger">
-        <i class="fas fa-exclamation-circle"></i>
-        <%= error_msg %>
+
+      <div class="auth-header">
+        <h1>Создать аккаунт</h1>
+        <p>Заполните поля — это займёт минуту</p>
       </div>
-    <% } %>
-    
-    <form action="/auth/register" method="POST" class="auth-form">
+
+      <% if (locals.errors && errors.length > 0) { %>
+        <div class="alert alert-danger">
+          <i class="fas fa-exclamation-circle"></i>
+          <ul>
+            <% errors.forEach(error => { %>
+              <li><%= error.msg %></li>
+            <% }) %>
+          </ul>
+        </div>
+      <% } %>
+
+      <% if (locals.error_msg && error_msg.length > 0) { %>
+        <div class="alert alert-danger">
+          <i class="fas fa-exclamation-circle"></i>
+          <%= error_msg %>
+        </div>
+      <% } %>
+
+      <form action="/auth/register" method="POST" class="auth-form">
         <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
-      <!-- Имя -->
-      <div class="form-group">
-        <label for="name">
-          <i class="fas fa-user"></i>
-          Имя
-        </label>
-        <input 
-          type="text" 
-          id="name" 
-          name="name" 
-          placeholder="Как вас зовут?"
-          value="<%= typeof name !== 'undefined' ? name : '' %>"
-          required
-          minlength="2"
-          maxlength="30"
-          pattern="[A-Za-zА-Яа-яЁё]+(?:[ -][A-Za-zА-Яа-яЁё]+)*"
-          autocomplete="username"
-        >
-        <small class="field-hint">Только русские/латинские буквы, дефис внутри слова и пробел между словами, 2–30 символов.</small>
-      </div>
-      
-      <!-- Email -->
-      <div class="form-group">
-        <label for="email">
-          <i class="fas fa-envelope"></i>
-          Email
-        </label>
-        <input 
-          type="email" 
-          id="email" 
-          name="email" 
-          placeholder="your@email.com"
-          value="<%= typeof email !== 'undefined' ? email : '' %>"
-          required
-          maxlength="254"
-          autocomplete="email"
-        >
-      </div>
-      
-      <!-- Пароль -->
-      <div class="form-group">
-        <label for="password">
-          <i class="fas fa-lock"></i>
-          Пароль
-        </label>
-        <div class="password-wrapper">
-          <input 
-            type="password" 
-            id="password" 
-            name="password" 
-            placeholder="Минимум 4 символа, цифра и заглавная буква"
+
+        <div class="form-group">
+          <label for="name">
+            <i class="fas fa-user"></i>
+            Имя
+          </label>
+          <input
+            type="text"
+            id="name"
+            name="name"
+            placeholder="Как вас зовут?"
+            value="<%= typeof name !== 'undefined' ? name : '' %>"
             required
-            minlength="4"
-            maxlength="128"
-            autocomplete="new-password"
+            minlength="2"
+            maxlength="30"
+            pattern="[A-Za-zА-Яа-яЁё]+(?:[ -][A-Za-zА-Яа-яЁё]+)*"
+            autocomplete="username"
           >
-          <button type="button" class="password-toggle" onclick="togglePassword('password')">
-            <i class="fas fa-eye"></i>
-          </button>
+          <small class="field-hint">Только русские/латинские буквы, дефис внутри слова и пробел между словами, 2–30 символов.</small>
         </div>
-        <small class="password-hint">Минимум 4 символа, включая цифру и заглавную букву</small>
-      </div>
-      
-      <!-- Подтверждение пароля -->
-      <div class="form-group">
-        <label for="password2">
-          <i class="fas fa-lock"></i>
-          Подтверждение пароля
-        </label>
-        <div class="password-wrapper">
-          <input 
-            type="password" 
-            id="password2" 
-            name="password2" 
-            placeholder="Повторите пароль"
+
+        <div class="form-group">
+          <label for="email">
+            <i class="fas fa-envelope"></i>
+            Email
+          </label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            placeholder="your@email.com"
+            value="<%= typeof email !== 'undefined' ? email : '' %>"
             required
-            minlength="4"
-            maxlength="128"
-            autocomplete="new-password"
+            maxlength="254"
+            autocomplete="email"
           >
-          <button type="button" class="password-toggle" onclick="togglePassword('password2')">
-            <i class="fas fa-eye"></i>
-          </button>
         </div>
-      </div>
-      
-      <!-- Каптча -->
-      <div class="form-group captcha-group">
-        <label for="captcha">
-          <i class="fas fa-shield-alt"></i>
-          Проверочный код
-        </label>
-        <div class="captcha-container">
-          <img src="/auth/captcha" alt="CAPTCHA" class="captcha-image" id="captchaImage">
-          <button type="button" class="captcha-refresh" onclick="refreshCaptcha()">
-            <i class="fas fa-sync-alt"></i>
-          </button>
+
+        <div class="form-group">
+          <label for="password">
+            <i class="fas fa-lock"></i>
+            Пароль
+          </label>
+          <div class="password-wrapper">
+            <input
+              type="password"
+              id="password"
+              name="password"
+              placeholder="Придумайте пароль"
+              required
+              minlength="4"
+              maxlength="128"
+              autocomplete="new-password"
+            >
+            <button type="button" class="password-toggle" onclick="togglePassword('password')">
+              <i class="fas fa-eye"></i>
+            </button>
+          </div>
+          <small class="password-hint">Минимум 4 символа, включая цифру и заглавную букву</small>
         </div>
-        <input 
-          type="text" 
-          id="captcha" 
-          name="captcha" 
-          placeholder="4 цифры"
-          maxlength="4"
-          inputmode="numeric"
-          pattern="[2-9]{4}"
-          autocomplete="off"
-          required
-        >
+
+        <div class="form-group">
+          <label for="password2">
+            <i class="fas fa-lock"></i>
+            Подтверждение пароля
+          </label>
+          <div class="password-wrapper">
+            <input
+              type="password"
+              id="password2"
+              name="password2"
+              placeholder="Повторите пароль"
+              required
+              minlength="4"
+              maxlength="128"
+              autocomplete="new-password"
+            >
+            <button type="button" class="password-toggle" onclick="togglePassword('password2')">
+              <i class="fas fa-eye"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group captcha-group">
+          <label for="captcha">
+            <i class="fas fa-shield-alt"></i>
+            Проверочный код
+          </label>
+          <div class="captcha-container">
+            <img src="/auth/captcha" alt="CAPTCHA" class="captcha-image" id="captchaImage">
+            <button type="button" class="captcha-refresh" onclick="refreshCaptcha()">
+              <i class="fas fa-sync-alt"></i>
+            </button>
+          </div>
+          <input
+            type="text"
+            id="captcha"
+            name="captcha"
+            placeholder="4 цифры"
+            maxlength="4"
+            inputmode="numeric"
+            pattern="[2-9]{4}"
+            autocomplete="off"
+            required
+          >
+        </div>
+
+        <div class="form-options">
+          <label class="checkbox-label">
+            <input type="checkbox" name="agree" <%= locals.agree ? 'checked' : '' %> required>
+            <span>Я принимаю <a href="/rules" target="_blank">правила сайта</a> и даю согласие на обработку персональных данных согласно <a href="/privacy" target="_blank">Политике конфиденциальности</a> и <a href="/terms" target="_blank">Пользовательскому соглашению</a></span>
+          </label>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block auth-submit">
+          <i class="fas fa-user-plus"></i>
+          Зарегистрироваться
+        </button>
+      </form>
+
+      <div class="auth-footer">
+        <p>Уже есть аккаунт? <a href="/auth/login">Войти</a></p>
       </div>
-      
-      <!-- Согласие с правилами и обработкой персональных данных (152-ФЗ) -->
-      <div class="form-options">
-        <label class="checkbox-label">
-          <input type="checkbox" name="agree" <%= locals.agree ? 'checked' : '' %> required>
-          <span>Я принимаю <a href="/rules" target="_blank">правила сайта</a> и даю согласие на обработку персональных данных согласно <a href="/privacy" target="_blank">Политике конфиденциальности</a> и <a href="/terms" target="_blank">Пользовательскому соглашению</a></span>
-        </label>
-      </div>
-      
-      <!-- Кнопка отправки -->
-      <button type="submit" class="btn btn-primary btn-block">
-        <i class="fas fa-user-plus"></i>
-        Зарегистрироваться
-      </button>
-    </form>
-    
-    <!-- Ссылка на вход -->
-    <div class="auth-footer">
-      <p>Уже есть аккаунт? <a href="/auth/login">Войти</a></p>
     </div>
   </div>
 </div>
@@ -168,10 +178,10 @@
 function togglePassword(fieldId) {
   const field = document.getElementById(fieldId);
   if (!field) return;
-  
+
   const type = field.getAttribute('type') === 'password' ? 'text' : 'password';
   field.setAttribute('type', type);
-  
+
   const btn = field.nextElementSibling;
   if (btn) {
     const icon = btn.querySelector('i');
@@ -190,99 +200,200 @@ function refreshCaptcha() {
 </script>
 
 <style>
-.auth-container {
-  min-height: calc(100vh - 200px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2rem;
+/* ===== Регистрация: сплит-лейаут (витрина + форма) ===== */
+.auth-split {
+  min-height: calc(100vh - 140px);
+  max-width: 1180px;
+  margin: 2rem auto 3rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  border-radius: 28px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(13, 8, 34, 0.55);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 40px 90px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  animation: authSplitIn 0.65s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.auth-card {
-  max-width: 500px;
-  width: 100%;
-  background: rgba(255, 255, 255, 0.1);
+@keyframes authSplitIn {
+  from { opacity: 0; transform: translateY(24px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.auth-visual {
+  position: relative;
+  background-size: cover;
+  background-position: center;
+  min-height: 700px;
+}
+
+.auth-visual-register {
+  background-image: url('/images/auth/auth-reading.jpg');
+}
+
+.auth-visual::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(200deg, rgba(13, 8, 34, 0.1) 30%, rgba(13, 8, 34, 0.88) 92%),
+    linear-gradient(90deg, rgba(13, 8, 34, 0.35), transparent 45%);
+}
+
+.auth-visual-content {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 2.6rem 2.8rem 2.8rem;
+  color: #fff;
+  z-index: 1;
+}
+
+.auth-visual-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.95rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 20px;
-  padding: 2.5rem;
-  color: white;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-  animation: fadeIn 0.5s ease;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  margin-bottom: 1.1rem;
 }
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.auth-visual-eyebrow i { color: #c7d2fe; }
+
+.auth-visual-content h2 {
+  font-size: clamp(1.9rem, 3.2vw, 2.6rem);
+  line-height: 1.15;
+  margin-bottom: 0.7rem;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.45);
 }
 
-.auth-header {
-  text-align: center;
-  margin-bottom: 2rem;
+.auth-visual-content > p {
+  color: rgba(255, 255, 255, 0.78);
+  max-width: 42ch;
+  margin-bottom: 1.4rem;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
 }
 
-.auth-icon {
-  width: 80px;
-  height: 80px;
-  margin: 0 auto 1rem;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 50%;
+.auth-visual-points {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.auth-visual-points li {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.auth-visual-points i {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, rgba(102, 126, 234, 0.55), rgba(118, 75, 162, 0.55));
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 0.82rem;
+  color: #c7d2fe;
+  flex-shrink: 0;
+}
+
+.auth-panel {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 2.5rem;
-  color: white;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+  padding: 3rem 2.6rem;
 }
+
+.auth-panel-inner {
+  width: 100%;
+  max-width: 440px;
+}
+
+.auth-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-bottom: 1.8rem;
+}
+
+.auth-brand-name {
+  font-weight: 800;
+  font-size: 1.15rem;
+  letter-spacing: 0.01em;
+  color: #fff;
+}
+
+.auth-header { margin-bottom: 1.6rem; }
 
 .auth-header h1 {
   font-size: 2rem;
-  margin-bottom: 0.5rem;
-  background: linear-gradient(135deg, #fff, #f0f0f0);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  margin-bottom: 0.4rem;
+  color: #fff;
 }
 
 .auth-header p {
-  opacity: 0.8;
+  color: rgba(255, 255, 255, 0.6);
 }
 
 .auth-form {
   display: flex;
   flex-direction: column;
-  gap: 1.2rem;
+  gap: 1.1rem;
 }
 
-
-
-
-
-
-.form-group input::placeholder {
-  color: rgba(255, 255, 255, 0.3);
+.auth-panel .form-group label {
+  color: rgba(255, 255, 255, 0.85);
+  font-weight: 600;
+  font-size: 0.9rem;
 }
 
-.password-wrapper {
-  position: relative;
+.auth-panel .form-group label i { color: #a5b4fc; }
+
+.auth-panel .form-group input,
+.auth-panel .password-wrapper input {
   width: 100%;
+  padding: 0.8rem 1.1rem;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+  font-size: 0.98rem;
+  outline: none;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
 }
 
-.password-wrapper input,
-.password-wrapper .form-input {
-  width: 100%;
-  padding-right: 3.2rem;
+.auth-panel .form-group input::placeholder { color: rgba(255, 255, 255, 0.32); }
+
+.auth-panel .form-group input:focus {
+  border-color: rgba(139, 92, 246, 0.65);
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.16);
 }
+
+.password-wrapper { position: relative; width: 100%; }
+.password-wrapper input { padding-right: 3.2rem; }
 
 .password-toggle {
   position: absolute;
-  right: 1rem;
+  right: 0.9rem;
   top: 50%;
   transform: translateY(-50%);
   z-index: 2;
@@ -290,7 +401,7 @@ function refreshCaptcha() {
   border: none;
   color: rgba(255, 255, 255, 0.5);
   cursor: pointer;
-  transition: color 0.3s;
+  transition: color 0.25s ease;
   width: 2.25rem;
   height: 2.25rem;
   display: inline-flex;
@@ -299,16 +410,64 @@ function refreshCaptcha() {
   border-radius: 999px;
 }
 
-.password-toggle:hover {
-  color: #fbbf24;
-}
+.password-toggle:hover { color: #c7d2fe; }
 
 .field-hint,
 .password-hint {
-  font-size: 0.8rem;
-  opacity: 0.7;
-  margin-top: 0.25rem;
+  font-size: 0.78rem;
+  color: rgba(255, 255, 255, 0.45);
+  margin-top: 0.3rem;
 }
+
+.form-options { margin-top: 0.2rem; }
+
+.checkbox-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.6);
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.checkbox-label input {
+  margin-top: 0.2rem;
+  width: 17px;
+  height: 17px;
+  accent-color: #667eea;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.checkbox-label a { color: #c7d2fe; text-decoration: none; }
+.checkbox-label a:hover { text-decoration: underline; }
+
+.auth-submit {
+  width: 100%;
+  padding: 0.95rem 1.4rem;
+  font-size: 1.02rem;
+  border-radius: 14px;
+}
+
+.auth-footer {
+  margin-top: 1.5rem;
+  text-align: center;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 0.92rem;
+}
+
+.auth-footer a {
+  color: #c7d2fe;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.auth-footer a:hover { text-decoration: underline; }
 
 .captcha-container {
   display: flex;
@@ -320,8 +479,8 @@ function refreshCaptcha() {
 .captcha-image {
   flex: 1;
   height: 60px;
-  border-radius: 10px;
-  background: white;
+  border-radius: 12px;
+  background: #fff;
   cursor: pointer;
   object-fit: cover;
 }
@@ -329,121 +488,36 @@ function refreshCaptcha() {
 .captcha-refresh {
   width: 50px;
   height: 50px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 2px solid rgba(255, 255, 255, 0.1);
-  color: white;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.07);
+  color: rgba(255, 255, 255, 0.7);
   cursor: pointer;
-  transition: all 0.3s;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  transition: background 0.25s ease, color 0.25s ease;
 }
 
 .captcha-refresh:hover {
-  background: #fbbf24;
-  border-color: #fbbf24;
-  color: #111827;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
 }
 
-.form-options {
-  display: flex;
-  justify-content: flex-start;
-  align-items: center;
-  margin: 0.5rem 0;
-}
-
-.checkbox-label {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  cursor: pointer;
-}
-
-.checkbox-label input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
-  accent-color: #fbbf24;
-  margin: 0;
-}
-
-.checkbox-label a {
-  color: #fbbf24;
-  text-decoration: none;
-}
-
-.checkbox-label a:hover {
-  text-decoration: underline;
-}
-
-
-.btn-block:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2);
-}
-
-.auth-footer {
-  text-align: center;
-  margin-top: 1.5rem;
-}
-
-.auth-footer a {
-  color: #fbbf24;
-  text-decoration: none;
-  font-weight: 600;
-}
-
-.auth-footer a:hover {
-  text-decoration: underline;
-}
-
-
-
-.alert ul {
-  margin-left: 1.5rem;
-  margin-bottom: 0;
-}
-
-/* Адаптивность */
-@media (max-width: 768px) {
-  .auth-container {
-    padding: 1rem;
-  }
-  
-  .auth-card {
-    padding: 1.5rem;
-  }
-  
-  .auth-header h1 {
-    font-size: 1.5rem;
-  }
-  
-  .captcha-container {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 52px;
-    align-items: stretch;
-  }
-  
-  .captcha-image {
-    width: 100%;
-  }
-  
-  .captcha-refresh {
-    width: 52px;
-    height: 60px;
-  }
-}
-
-@media (max-width: 480px) {
-  .password-wrapper input,
-  .password-wrapper .form-input {
-    padding-right: 2.75rem;
+@media (max-width: 900px) {
+  .auth-split {
+    grid-template-columns: 1fr;
+    margin: 1.2rem 1rem 2rem;
   }
 
-  .password-toggle {
-    right: 0.75rem;
-    width: 2rem;
-    height: 2rem;
+  .auth-visual { min-height: 240px; }
+
+  .auth-visual::before {
+    background: linear-gradient(180deg, rgba(13, 8, 34, 0.25), rgba(13, 8, 34, 0.9));
   }
+
+  .auth-visual-content { padding: 1.6rem 1.6rem 1.4rem; }
+  .auth-visual-content > p { display: none; }
+  .auth-visual-points { display: none; }
+  .auth-visual-content h2 { font-size: 1.5rem; margin-bottom: 0; }
+
+  .auth-panel { padding: 2rem 1.5rem 2.4rem; }
 }
 </style>
