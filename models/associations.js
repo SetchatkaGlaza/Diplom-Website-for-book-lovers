@@ -4,6 +4,8 @@ const Book = require('./Book');
 const Review = require('./Review');
 const UserBook = require('./UserBook');
 const ReviewLike = require('./ReviewLike');
+const BookDiscussion = require('./BookDiscussion');
+const BookDiscussionLike = require('./BookDiscussionLike');
 const PasswordReset = require('./PasswordReset');
 const LoginAttempt = require('./LoginAttempt');
 const Notification = require('./Notification');
@@ -320,4 +322,64 @@ EmailChangeRequest.belongsTo(User, {
 EmailChangeRequest.belongsTo(User, {
   foreignKey: 'resolved_by',
   as: 'resolver'
+});
+
+// ===== Обсуждение книг (тред на каждую книгу) =====
+BookDiscussion.belongsTo(User, {
+  foreignKey: 'user_id',
+  as: 'user',
+  onDelete: 'CASCADE'
+});
+
+BookDiscussion.belongsTo(Book, {
+  foreignKey: 'book_id',
+  as: 'book',
+  onDelete: 'CASCADE'
+});
+
+BookDiscussion.belongsTo(BookDiscussion, {
+  foreignKey: 'parent_id',
+  as: 'parent'
+});
+
+BookDiscussion.hasMany(BookDiscussion, {
+  foreignKey: 'parent_id',
+  as: 'replies',
+  onDelete: 'CASCADE'
+});
+
+Book.hasMany(BookDiscussion, {
+  foreignKey: 'book_id',
+  as: 'discussionMessages',
+  onDelete: 'CASCADE'
+});
+
+User.hasMany(BookDiscussion, {
+  foreignKey: 'user_id',
+  as: 'discussionMessages',
+  onDelete: 'CASCADE'
+});
+
+BookDiscussionLike.belongsTo(BookDiscussion, {
+  foreignKey: 'message_id',
+  as: 'message',
+  onDelete: 'CASCADE'
+});
+
+BookDiscussionLike.belongsTo(User, {
+  foreignKey: 'user_id',
+  as: 'user',
+  onDelete: 'CASCADE'
+});
+
+BookDiscussion.hasMany(BookDiscussionLike, {
+  foreignKey: 'message_id',
+  as: 'reactions',
+  onDelete: 'CASCADE'
+});
+
+User.hasMany(BookDiscussionLike, {
+  foreignKey: 'user_id',
+  as: 'discussionReactions',
+  onDelete: 'CASCADE'
 });

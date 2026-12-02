@@ -92,6 +92,11 @@
         <span id="charCount">0</span>/5000 символов
         <span id="charWarning" class="char-warning" style="display: none;"> (минимум 10)</span>
       </div>
+      <label class="spoiler-toggle">
+        <input type="checkbox" name="is_spoiler" <%= review.is_spoiler ? 'checked' : '' %>>
+        <span class="spoiler-toggle-box"><i class="fas fa-eye-slash"></i></span>
+        <span>Рецензия содержит спойлеры — текст будет скрыт за плашкой</span>
+      </label>
     </div>
     
     <div class="review-guidelines">
@@ -501,6 +506,27 @@
       margin-bottom: 0;
     }
   }
+
+  .spoiler-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    margin-top: 1rem;
+    padding: 0.8rem 1rem;
+    border-radius: 12px;
+    background: rgba(251, 191, 36, 0.08);
+    border: 1px solid rgba(251, 191, 36, 0.3);
+    color: var(--text-muted);
+    font-size: 0.92rem;
+    cursor: pointer;
+    transition: var(--transition);
+  }
+
+  .spoiler-toggle:hover { border-color: rgba(251, 191, 36, 0.55); }
+
+  .spoiler-toggle input { accent-color: var(--accent); width: 18px; height: 18px; }
+
+  .spoiler-toggle-box { color: var(--gold); font-size: 1.1rem; }
 </style>
 
 <script>

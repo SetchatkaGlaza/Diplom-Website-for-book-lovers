@@ -1,4 +1,4 @@
-const { Book, Genre, Review, User, UserBook, ReviewLike, sequelize } = require('../models');
+const { Book, Genre, Review, User, UserBook, ReviewLike, BookDiscussion, BookDiscussionLike, sequelize } = require('../models');
 const { Op } = require('sequelize'); // Операторы для сложных запросов
 const { getAvatarUrl, getCoverUrl } = require('../utils/imageUrls');
 const { validateSearchQuery } = require('../utils/validators');
@@ -338,6 +338,58 @@ exports.getBookById = async (req, res) => {
       averageRating: parseFloat(Number(similarBook.average_rating || 0).toFixed(1)),
       coverUrl: getCoverUrl(similarBook.cover_image, similarBook.cover_public_id)
     }));
+
+    // ===== Обсуждение книги (тред) =====
+    // Автор видит свои ещё непроверенные сообщения; чужие — только одобренные.
+    // (Ответы фильтруются внутри separate-include: $replies.$ в where недоступен.)
+    const discussionVisibility = req.session.user
+      ? { [Op.or]: [{ is_moderated: true }, { user_id: req.session.user.id }] }
+      : { is_moderated: true };
+
+    const repliesVisibility = req.session.user
+      ? { [Op.or]: [{ is_moderated: true }, { user_id: req.session.user.id }] }
+      : { is_moderated: true };
+
+    const discussionRoots = await BookDiscussion.findAll({
+      where: { book_id: bookId, parent_id: null, ...discussionVisibility },
+      include: [
+        { model: User, as: 'user', attributes: ['id', 'name', 'avatar', 'avatar_public_id'] },
+        {
+          model: BookDiscussion,
+          as: 'replies',
+          separate: true,
+          where: repliesVisibility,
+          include: [{ model: User, as: 'user', attributes: ['id', 'name', 'avatar', 'avatar_public_id'] }],
+          order: [['createdAt', 'ASC']]
+        }
+      ],
+      order: [['createdAt', 'DESC']],
+      limit: 30
+    });
+
+    // Реакции текущего пользователя на сообщения обсуждения
+    let discussionReactions = {};
+    if (req.session.user) {
+      const allIds = discussionRoots.flatMap((m) => [m.id, ...m.replies.map((r) => r.id)]);
+      if (allIds.length > 0) {
+        const reactions = await BookDiscussionLike.findAll({
+          where: { user_id: req.session.user.id, message_id: allIds }
+        });
+        discussionReactions = Object.fromEntries(reactions.map((r) => [r.message_id, r.type]));
+      }
+    }
+
+    const decorateMessage = (msg) => ({
+      ...msg.toJSON(),
+      user: msg.user
+        ? { ...msg.user.toJSON(), avatarUrl: getAvatarUrl(msg.user.avatar, msg.user.avatar_public_id) }
+        : null,
+      myReaction: discussionReactions[msg.id] || null,
+      replies: (msg.replies || []).map(decorateMessage)
+    });
+
+    const discussion = discussionRoots.map(decorateMessage);
+    const discussionCount = discussion.reduce((sum, m) => sum + 1 + m.replies.length, 0);
     
     res.render('books/show', {
   title: book.title,
@@ -355,6 +407,8 @@ exports.getBookById = async (req, res) => {
   similarBooks: similarBooksWithRating,
   userBookStatus,
   userReview,
+  discussion,
+  discussionCount,
   appUrl: (process.env.APP_URL || '').replace(/\/+$/, ''),
   user: req.session.user || null,
   reviewsPagination: {

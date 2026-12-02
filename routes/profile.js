@@ -45,8 +45,12 @@ router.get('/email-change', requireAuth, profileController.getEmailChangeForm);
 router.post('/email-change', requireAuth, profileController.postEmailChangeRequest);
 
 router.get('/books', requireAuth, profileController.getMyBooks);
+router.get('/books/export.csv', requireAuth, profileController.exportShelfCsv);
 
 router.post('/books/status', requireAuth, profileController.updateBookStatus);
+
+router.get('/books/:bookId/edit', requireAuth, profileController.getShelfEntryEdit);
+router.post('/books/:bookId/edit', requireAuth, profileController.saveShelfEntry);
 
 router.delete('/books/:bookId', requireAuth, profileController.removeBookFromShelf);
 

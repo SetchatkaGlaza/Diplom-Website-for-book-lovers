@@ -1,0 +1,47 @@
+<div class="discussion-message <%= isReply ? 'is-reply' : '' %>" id="discussion-message-<%= msg.id %>">
+  <img src="<%= msg.user && msg.user.avatarUrl ? msg.user.avatarUrl : '/images/avatars/default-avatar.png' %>" alt="<%= msg.user ? msg.user.name : 'Читатель' %>" class="discussion-avatar" loading="lazy">
+  <div class="discussion-body">
+    <div class="discussion-head">
+      <span class="discussion-author"><%= msg.user ? msg.user.name : 'Читатель' %></span>
+      <% if (msg.user && user && msg.user.id === user.id) { %><span class="topic-chip">вы</span><% } %>
+      <% if (!msg.is_moderated) { %><span class="review-badge pending">На проверке</span><% } %>
+      <span class="discussion-time"><%= new Date(msg.createdAt).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) %></span>
+    </div>
+    <p class="discussion-text"><%= msg.content %></p>
+    <div class="discussion-actions">
+      <% if (msg.is_moderated) { %>
+        <button class="discussion-react <%= msg.myReaction === 'like' ? 'active-like' : '' %>"
+                data-message-id="<%= msg.id %>" data-type="like">
+          <i class="fa-<%= msg.myReaction === 'like' ? 'solid' : 'regular' %> fa-thumbs-up"></i>
+          <span class="discussion-likes"><%= msg.likes_count || 0 %></span>
+        </button>
+        <button class="discussion-react <%= msg.myReaction === 'dislike' ? 'active-dislike' : '' %>"
+                data-message-id="<%= msg.id %>" data-type="dislike">
+          <i class="fa-<%= msg.myReaction === 'dislike' ? 'solid' : 'regular' %> fa-thumbs-down"></i>
+          <span class="discussion-dislikes"><%= msg.dislikes_count || 0 %></span>
+        </button>
+      <% } %>
+      <% if (user && !isReply) { %>
+        <button type="button" class="discussion-reply-btn" data-message-id="<%= msg.id %>" data-author="<%= msg.user ? msg.user.name : '' %>">
+          <i class="fas fa-reply"></i> Ответить
+        </button>
+      <% } %>
+      <% if (user && (user.id === msg.user_id || user.role === 'admin' || user.role === 'moderator')) { %>
+        <form action="/books/<%= msg.book_id %>/discussion/<%= msg.id %>/delete" method="POST" class="inline-form">
+          <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+          <button type="submit" class="discussion-delete" onclick="return confirm('Удалить сообщение?')">
+            <i class="fas fa-trash"></i>
+          </button>
+        </form>
+      <% } %>
+    </div>
+
+    <% if (msg.replies && msg.replies.length > 0) { %>
+      <div class="discussion-replies">
+        <% msg.replies.forEach(reply => { %>
+          <%- include('discussion-message', { msg: reply, user, csrfToken, isReply: true }) %>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</div>

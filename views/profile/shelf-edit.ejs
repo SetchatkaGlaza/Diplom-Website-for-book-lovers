@@ -1,0 +1,160 @@
+<div class="shelf-edit-page">
+  <div class="section-head" data-reveal>
+    <h2 class="section-title"><i class="fas fa-note-sticky"></i> Карточка книги на полке</h2>
+    <a href="/profile/books" class="section-link"><i class="fas fa-arrow-left"></i> К полке</a>
+  </div>
+
+  <div class="shelf-edit-layout" data-reveal>
+    <!-- Книга -->
+    <aside class="shelf-edit-book glass-card">
+      <img src="<%= entry.book.coverUrl || '/images/covers/default-book-cover.jpg' %>" alt="<%= entry.book.title %>" class="shelf-edit-cover">
+      <h3 class="shelf-edit-title"><%= entry.book.title %></h3>
+      <p class="shelf-edit-author"><%= entry.book.author %><% if (entry.book.year) { %> · <%= entry.book.year %><% } %></p>
+      <% if (entry.book.genre) { %>
+        <span class="book-genre"><%= entry.book.genre.name %></span>
+      <% } %>
+      <% if (entry.book.pages) { %>
+        <p class="shelf-edit-pages"><i class="fas fa-file-lines"></i> <%= entry.book.pages %> страниц</p>
+      <% } %>
+      <div class="shelf-edit-links">
+        <a href="/books/<%= entry.book.id %>" class="btn btn-outline btn-sm"><i class="fas fa-book"></i> Страница книги</a>
+      </div>
+    </aside>
+
+    <!-- Форма памяти -->
+    <form action="/profile/books/<%= entry.book.id %>/edit" method="POST" class="shelf-edit-form glass-card">
+      <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+
+      <div class="filter-group">
+        <label for="status">Статус</label>
+        <select id="status" name="status">
+          <option value="want_to_read" <%= entry.status === 'want_to_read' ? 'selected' : '' %>>Хочу прочитать</option>
+          <option value="reading" <%= entry.status === 'reading' ? 'selected' : '' %>>Читаю сейчас</option>
+          <option value="read" <%= entry.status === 'read' ? 'selected' : '' %>>Прочитано</option>
+          <option value="dropped" <%= entry.status === 'dropped' ? 'selected' : '' %>>Бросил(а)</option>
+        </select>
+      </div>
+
+      <div class="shelf-edit-grid">
+        <div class="filter-group">
+          <label for="started_at">Начал(а) читать</label>
+          <input type="date" id="started_at" name="started_at" value="<%= entry.started_at || '' %>">
+        </div>
+        <div class="filter-group">
+          <label for="finished_at">Закончил(а)</label>
+          <input type="date" id="finished_at" name="finished_at" value="<%= entry.finished_at || '' %>">
+        </div>
+      </div>
+
+      <% if (entry.book.pages) { %>
+        <div class="filter-group">
+          <label for="pages_read">Прочитано страниц <small>из <%= entry.book.pages %></small></label>
+          <input type="number" id="pages_read" name="pages_read" min="0" max="<%= entry.book.pages %>" value="<%= entry.pages_read ?? '' %>" placeholder="Например, <%= Math.round(entry.book.pages / 2) %>">
+        </div>
+      <% } else { %>
+        <div class="filter-group">
+          <label for="pages_read">Прочитано страниц</label>
+          <input type="number" id="pages_read" name="pages_read" min="0" value="<%= entry.pages_read ?? '' %>" placeholder="Число страниц">
+        </div>
+      <% } %>
+
+      <div class="filter-group">
+        <label>Моя оценка</label>
+        <div class="rating-input" role="radiogroup" aria-label="Личная оценка">
+          <% for (let s = 1; s <= 5; s++) { %>
+            <input type="radio" id="rating-<%= s %>" name="user_rating" value="<%= s %>" <%= entry.user_rating === s ? 'checked' : '' %>>
+            <label for="rating-<%= s %>" title="<%= s %> из 5"><i class="fas fa-star"></i></label>
+          <% } %>
+          <input type="radio" id="rating-0" name="user_rating" value="" <%= !entry.user_rating ? 'checked' : '' %> class="rating-clear">
+          <label for="rating-0" class="rating-clear-label" title="Без оценки"><i class="fas fa-xmark"></i></label>
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <label for="note">Личная заметка</label>
+        <textarea id="note" name="note" rows="5" maxlength="2000" placeholder="Что запомнилось, цитаты, мысли... (только для вас)"><%= entry.note || '' %></textarea>
+      </div>
+
+      <div class="shelf-edit-actions">
+        <button type="submit" class="btn btn-primary"><i class="fas fa-floppy-disk"></i> Сохранить карточку</button>
+        <a href="/profile/books" class="btn btn-ghost">Отмена</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<style>
+  .shelf-edit-layout {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 1.6rem;
+    align-items: start;
+  }
+
+  .shelf-edit-book {
+    padding: 1.4rem;
+    text-align: center;
+  }
+
+  .shelf-edit-cover {
+    width: 170px;
+    aspect-ratio: 2/3;
+    object-fit: cover;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    margin: 0 auto 1rem;
+    display: block;
+  }
+
+  .shelf-edit-title { font-size: 1.1rem; margin-bottom: 0.25rem; }
+  .shelf-edit-author { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 0.7rem; }
+  .shelf-edit-pages { color: var(--text-faint); font-size: 0.85rem; margin-top: 0.7rem; }
+  .shelf-edit-links { margin-top: 1rem; }
+
+  .shelf-edit-form { padding: 1.6rem 1.8rem; }
+
+  .shelf-edit-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+
+  .shelf-edit-actions { display: flex; gap: 0.7rem; margin-top: 1.4rem; align-items: center; }
+
+  /* Рейтинг звёздами через radio */
+  .rating-input {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15rem;
+    flex-direction: row-reverse;
+  }
+
+  .rating-input input[type="radio"] { position: absolute; opacity: 0; pointer-events: none; }
+
+  .rating-input label {
+    cursor: pointer;
+    font-size: 1.45rem;
+    color: rgba(255, 255, 255, 0.25);
+    transition: color 0.15s, transform 0.15s;
+    padding: 0.1rem;
+  }
+
+  .rating-input label:hover { transform: scale(1.15); }
+
+  .rating-input label:hover,
+  .rating-input label:hover ~ label,
+  .rating-input input:checked + label,
+  .rating-input input:checked + label ~ label {
+    color: var(--gold);
+  }
+
+  .rating-input input:not(:checked) ~ label { color: rgba(255, 255, 255, 0.25); }
+
+  .rating-clear-label { font-size: 1rem !important; margin-right: 0.4rem; color: var(--text-faint) !important; }
+
+  @media (max-width: 768px) {
+    .shelf-edit-layout { grid-template-columns: 1fr; }
+    .shelf-edit-book { display: grid; grid-template-columns: 120px 1fr; text-align: left; gap: 1rem; }
+    .shelf-edit-cover { width: 120px; margin: 0; grid-row: span 3; }
+  }
+</style>

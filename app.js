@@ -127,7 +127,14 @@ const ensureCompatibilityColumns = async () => {
     { table: 'Users', attribute: 'avatar_public_id', definition: { type: DataTypes.STRING, allowNull: true } },
     { table: 'Users', attribute: 'admin_appointed_at', definition: { type: DataTypes.DATE, allowNull: true } },
     { table: 'Users', attribute: 'admin_appointed_by', definition: { type: DataTypes.INTEGER, allowNull: true } },
-    { table: 'Users', attribute: 'admin_appointment_reason', definition: { type: DataTypes.TEXT, allowNull: true } }
+    { table: 'Users', attribute: 'admin_appointment_reason', definition: { type: DataTypes.TEXT, allowNull: true } },
+    { table: 'Users', attribute: 'profile_public', definition: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true } },
+    { table: 'Reviews', attribute: 'is_spoiler', definition: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false } },
+    { table: 'UserBooks', attribute: 'started_at', definition: { type: DataTypes.DATEONLY, allowNull: true } },
+    { table: 'UserBooks', attribute: 'finished_at', definition: { type: DataTypes.DATEONLY, allowNull: true } },
+    { table: 'UserBooks', attribute: 'pages_read', definition: { type: DataTypes.INTEGER, allowNull: true } },
+    { table: 'UserBooks', attribute: 'user_rating', definition: { type: DataTypes.INTEGER, allowNull: true } },
+    { table: 'UserBooks', attribute: 'note', definition: { type: DataTypes.TEXT, allowNull: true } }
   ];
 
   for (const { table, attribute, definition } of checks) {
@@ -186,6 +193,84 @@ const ensureEmailChangeRequestsTable = async () => {
   }
 };
 
+const ensureBookDiscussionsTables = async () => {
+  const queryInterface = sequelize.getQueryInterface();
+  const allTablesRaw = await queryInterface.showAllTables();
+  const allTables = allTablesRaw.map((table) => (typeof table === 'string' ? table : table.tableName));
+
+  if (!allTables.includes('book_discussions')) {
+    await queryInterface.createTable('book_discussions', {
+      id: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        autoIncrement: true,
+        primaryKey: true
+      },
+      book_id: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        references: { model: 'Books', key: 'id' },
+        onUpdate: 'CASCADE',
+        onDelete: 'CASCADE'
+      },
+      user_id: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        references: { model: 'Users', key: 'id' },
+        onUpdate: 'CASCADE',
+        onDelete: 'CASCADE'
+      },
+      parent_id: {
+        type: DataTypes.INTEGER,
+        allowNull: true
+      },
+      content: { type: DataTypes.TEXT, allowNull: false },
+      likes_count: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+      dislikes_count: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+      is_moderated: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
+      createdAt: { type: DataTypes.DATE, allowNull: false, defaultValue: sequelize.literal('CURRENT_TIMESTAMP') },
+      updatedAt: { type: DataTypes.DATE, allowNull: false, defaultValue: sequelize.literal('CURRENT_TIMESTAMP') }
+    });
+
+    await queryInterface.addIndex('book_discussions', ['book_id', 'createdAt']);
+    await queryInterface.addIndex('book_discussions', ['parent_id']);
+
+    console.warn('Создана отсутствующая таблица book_discussions для совместимости схемы.');
+  }
+
+  if (!allTables.includes('book_discussion_likes')) {
+    await queryInterface.createTable('book_discussion_likes', {
+      id: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        autoIncrement: true,
+        primaryKey: true
+      },
+      message_id: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        references: { model: 'BookDiscussions', key: 'id' },
+        onUpdate: 'CASCADE',
+        onDelete: 'CASCADE'
+      },
+      user_id: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        references: { model: 'Users', key: 'id' },
+        onUpdate: 'CASCADE',
+        onDelete: 'CASCADE'
+      },
+      type: { type: DataTypes.ENUM('like', 'dislike'), allowNull: false },
+      createdAt: { type: DataTypes.DATE, allowNull: false, defaultValue: sequelize.literal('CURRENT_TIMESTAMP') },
+      updatedAt: { type: DataTypes.DATE, allowNull: false, defaultValue: sequelize.literal('CURRENT_TIMESTAMP') }
+    });
+
+    await queryInterface.addIndex('book_discussion_likes', ['user_id', 'message_id'], { unique: true });
+
+    console.warn('Создана отсутствующая таблица book_discussion_likes для совместимости схемы.');
+  }
+};
+
 const startServer = async () => {
   try {
     await sequelize.authenticate();
@@ -199,6 +284,14 @@ const startServer = async () => {
     if (process.env.DEMO_MODE !== 'true') {
       await ensureCompatibilityColumns();
       await ensureEmailChangeRequestsTable();
+      await ensureBookDiscussionsTables();
+
+      // Расширяем ENUM статуса полки значением «dropped» (Postgres, без потери данных).
+      try {
+        await sequelize.query(`ALTER TYPE "enum_UserBooks_status" ADD VALUE IF NOT EXISTS 'dropped';`);
+      } catch (enumError) {
+        console.warn('Не удалось расширить enum_UserBooks_status (возможно, уже обновлён):', enumError.message);
+      }
     }
 
     // Бэкфилл денормализованных рейтингов после миграции (безопасно на каждом старте).

@@ -31,6 +31,12 @@ const Review = sequelize.define('Review', {
     type: DataTypes.BOOLEAN,
     defaultValue: false,    // по умолчанею не промодерировано
     allowNull: false
+  },
+  // Рецензия содержит спойлеры: текст скрыт до явного нажатия «Показать спойлер»
+  is_spoiler: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: false,
+    allowNull: false
   }
 }, {
   timestamps: true

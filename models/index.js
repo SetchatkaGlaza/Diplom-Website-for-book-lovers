@@ -6,6 +6,8 @@ const Book = require('./Book');
 const Review = require('./Review');
 const UserBook = require('./UserBook');
 const ReviewLike = require('./ReviewLike');
+const BookDiscussion = require('./BookDiscussion');
+const BookDiscussionLike = require('./BookDiscussionLike');
 const LoginAttempt = require('./LoginAttempt');
 const PasswordReset = require('./PasswordReset');
 const Notification = require('./Notification');
@@ -27,6 +29,8 @@ module.exports = {
   Review,
   UserBook,
   ReviewLike,
+  BookDiscussion,
+  BookDiscussionLike,
   LoginAttempt,
   PasswordReset,
   Notification,

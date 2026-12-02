@@ -100,7 +100,8 @@ exports.postNewReview = async (req, res) => {
         warning: null,
         errors,
         rating: rating || null,
-        content: contentValidation.value || ''
+        content: contentValidation.value || '',
+        isSpoiler: req.body.is_spoiler === 'on' || req.body.is_spoiler === 'true'
       });
     }
 
@@ -128,6 +129,7 @@ exports.postNewReview = async (req, res) => {
       content: contentValidation.value,
       likes_count: 0,
       dislikes_count: 0,
+      is_spoiler: req.body.is_spoiler === 'on' || req.body.is_spoiler === 'true',
       is_moderated: false // Требуется модерация
     });
 
@@ -219,6 +221,7 @@ exports.postEditReview = async (req, res) => {
     await review.update({
       rating: parseInt(rating),
       content: contentValidation.value,
+      is_spoiler: req.body.is_spoiler === 'on' || req.body.is_spoiler === 'true',
       is_moderated: false
     });
 

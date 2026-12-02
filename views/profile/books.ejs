@@ -1,396 +1,329 @@
-<div class="my-books">
-  <h1><i class="fas fa-books"></i> Мои книги</h1>
-  
-  <!-- Статистика -->
-  <div class="books-stats">
-    <a href="/profile/books?status=all" class="stat-tab <%= currentStatus === 'all' ? 'active' : '' %>">
-      <span class="stat-count"><%= counts.all %></span>
-      <span class="stat-label">Все книги</span>
+<div class="shelf-page">
+  <div class="catalog-header" data-reveal>
+    <div>
+      <h1><i class="fas fa-book-bookmark" style="color: var(--secondary-light); margin-right: .5rem;"></i>Моя полка</h1>
+      <p class="books-count"><strong><%= totalBooks %></strong> <%= totalBooks === 1 ? 'книга' : (totalBooks % 10 >= 2 && totalBooks % 10 <= 4 && (totalBooks % 100 < 10 || totalBooks % 100 >= 20) ? 'книги' : 'книг') %> в вашей библиотеке-памяти</p>
+    </div>
+    <div class="shelf-actions">
+      <a href="/profile/books/export.csv" class="btn btn-outline btn-sm"><i class="fas fa-file-csv"></i> Экспорт CSV</a>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="window.print()"><i class="fas fa-print"></i> Печать</button>
+    </div>
+  </div>
+
+  <!-- Вкладки статусов -->
+  <div class="shelf-tabs" data-reveal>
+    <a href="/profile/books" class="shelf-tab <%= currentStatus === 'all' ? 'active' : '' %>">
+      <i class="fas fa-layer-group"></i> Все <span class="shelf-tab-count"><%= counts.all %></span>
     </a>
-    <a href="/profile/books?status=read" class="stat-tab <%= currentStatus === 'read' ? 'active' : '' %>">
-      <span class="stat-count"><%= counts.read %></span>
-      <span class="stat-label">Прочитано</span>
+    <a href="/profile/books?status=reading" class="shelf-tab <%= currentStatus === 'reading' ? 'active' : '' %>">
+      <i class="fas fa-book-open-reader"></i> Читаю <span class="shelf-tab-count"><%= counts.reading %></span>
     </a>
-    <a href="/profile/books?status=reading" class="stat-tab <%= currentStatus === 'reading' ? 'active' : '' %>">
-      <span class="stat-count"><%= counts.reading %></span>
-      <span class="stat-label">Читаю сейчас</span>
+    <a href="/profile/books?status=read" class="shelf-tab <%= currentStatus === 'read' ? 'active' : '' %>">
+      <i class="fas fa-circle-check"></i> Прочитано <span class="shelf-tab-count"><%= counts.read %></span>
     </a>
-    <a href="/profile/books?status=want_to_read" class="stat-tab <%= currentStatus === 'want_to_read' ? 'active' : '' %>">
-      <span class="stat-count"><%= counts.want_to_read %></span>
-      <span class="stat-label">Хочу прочитать</span>
+    <a href="/profile/books?status=want_to_read" class="shelf-tab <%= currentStatus === 'want_to_read' ? 'active' : '' %>">
+      <i class="fas fa-bookmark"></i> Хочу прочитать <span class="shelf-tab-count"><%= counts.want_to_read %></span>
+    </a>
+    <a href="/profile/books?status=dropped" class="shelf-tab <%= currentStatus === 'dropped' ? 'active' : '' %>">
+      <i class="fas fa-hand"></i> Бросил <span class="shelf-tab-count"><%= counts.dropped %></span>
     </a>
   </div>
-  
-  <!-- Список книг -->
+
   <% if (books.length > 0) { %>
-    <div class="books-grid-detailed">
-      <% books.forEach(item => { %>
-        <div class="book-detailed-card">
-          <div class="book-detailed-cover">
-            <img src="<%= item.book.coverUrl || getCoverUrl(item.book.cover_image, item.book.cover_public_id) %>" alt="<%= item.book.title %>">
-            <span class="book-detailed-status status-<%= item.status %>">
-              <% if (item.status === 'read') { %>
-                <i class="fas fa-check-circle"></i> Прочитано
-              <% } else if (item.status === 'reading') { %>
-                <i class="fas fa-book-open"></i> Читаю
-              <% } else { %>
-                <i class="fas fa-bookmark"></i> В планах
-              <% } %>
-            </span>
-          </div>
-          
-          <div class="book-detailed-info">
-            <h3><a href="/books/<%= item.book.id %>"><%= item.book.title %></a></h3>
-            <p class="book-detailed-author"><%= item.book.author %></p>
-            
-            <div class="book-detailed-meta">
-              <span class="book-genre"><%= item.book.genre ? item.book.genre.name : 'Без жанра' %></span>
-              <% if (item.book.year) { %>
-                <span class="book-year"><%= item.book.year %></span>
-              <% } %>
-            </div>
-            
-            <% if (item.book.averageRating > 0) { %>
-              <div class="book-detailed-rating">
-                <span class="rating-stars">
-                  <% for(let i = 1; i <= 5; i++) { %>
-                    <% if (i <= Math.floor(item.book.averageRating)) { %>
-                      <i class="fas fa-star"></i>
-                    <% } else if (i - 0.5 <= item.book.averageRating) { %>
-                      <i class="fas fa-star-half-alt"></i>
-                    <% } else { %>
-                      <i class="far fa-star"></i>
-                    <% } %>
-                  <% } %>
-                </span>
-                <span class="rating-value"><%= item.book.averageRating %></span>
-              </div>
-            <% } %>
-            
-            <!-- Информация о рецензии -->
-            <% if (item.book.userReview) { %>
-              <div class="user-review-info">
-                <p><strong>Ваша рецензия:</strong> <%= item.book.userReview.rating %> <i class="fas fa-star"></i></p>
-                <% const userReviewPreview = truncateText(item.book.userReview.content, 180); %>
-                <p class="review-excerpt"><%= userReviewPreview.text %></p>
-                <% if (userReviewPreview.isTruncated) { %>
-                  <details class="read-more-block"><summary><span class="more-label">Читать дальше</span><span class="less-label">Свернуть</span></summary><p><%= userReviewPreview.fullText %></p></details>
+    <div class="shelf-row" data-reveal>
+      <% books.forEach((item, i) => { %>
+        <div class="shelf-cell" data-reveal style="--reveal-delay: <%= Math.min(i * 0.04, 0.4) %>s">
+          <div class="book-spine spine-<%= item.status %>">
+            <a href="/books/<%= item.book.id %>" class="spine-link" title="<%= item.book.title %> — <%= item.book.author %>">
+              <span class="spine-title"><%= item.book.title %></span>
+              <span class="spine-author"><%= item.book.author %></span>
+            </a>
+            <div class="spine-hover-card">
+              <img src="<%= item.book.coverUrl %>" alt="<%= item.book.title %>" class="spine-cover" loading="lazy">
+              <div class="spine-hover-body">
+                <div class="spine-hover-title"><%= item.book.title %></div>
+                <div class="spine-hover-author"><%= item.book.author %></div>
+                <% if (item.progress !== null) { %>
+                  <div class="spine-progress">
+                    <div class="spine-progress-bar" style="width: <%= item.progress %>%"></div>
+                  </div>
+                  <div class="spine-progress-label"><%= item.pages_read %> / <%= item.book.pages || '?' %> стр · <%= item.progress %>%</div>
+                <% } else if (item.book.pages && item.status === 'reading') { %>
+                  <div class="spine-progress-label">Прогресс не отмечен</div>
                 <% } %>
-                <a href="/reviews/<%= item.book.userReview.id %>/edit" class="btn-small btn-primary">
-                  <i class="fas fa-edit"></i> Редактировать
-                </a>
+                <% if (item.user_rating) { %>
+                  <div class="spine-stars">
+                    <% for(let s = 1; s <= 5; s++) { %>
+                      <i class="fa-<%= s <= item.user_rating ? 'solid' : 'regular' %> fa-star"></i>
+                    <% } %>
+                  </div>
+                <% } %>
+                <% if (item.started_at || item.finished_at) { %>
+                  <div class="spine-dates">
+                    <% if (item.started_at) { %><span><i class="fas fa-play"></i> <%= new Date(item.started_at).toLocaleDateString('ru-RU') %></span><% } %>
+                    <% if (item.finished_at) { %><span><i class="fas fa-flag-checkered"></i> <%= new Date(item.finished_at).toLocaleDateString('ru-RU') %></span><% } %>
+                  </div>
+                <% } %>
+                <% if (item.note) { %>
+                  <div class="spine-note"><i class="fas fa-note-sticky"></i> <%= String(item.note).substring(0, 90) %><%= item.note.length > 90 ? '…' : '' %></div>
+                <% } %>
+                <div class="spine-hover-actions">
+                  <a href="/profile/books/<%= item.book.id %>/edit" class="btn btn-primary btn-sm"><i class="fas fa-pen"></i> Карточка</a>
+                  <form action="/profile/books/<%= item.book.id %>?_method=DELETE" method="POST" class="inline-form">
+                    <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+                    <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Убрать книгу с полки?')"><i class="fas fa-trash"></i></button>
+                  </form>
+                </div>
+                <% if (item.book.userReview) { %>
+                  <a href="/reviews/<%= item.book.userReview.id %>/edit" class="spine-review-link"><i class="fas fa-star"></i> Моя рецензия: <%= item.book.userReview.rating %>/5</a>
+                <% } %>
               </div>
-            <% } else if (item.status === 'read') { %>
-  <a href="/reviews/new/<%= item.book.id %>" class="btn-small btn-primary">
-    <i class="fas fa-pen"></i> Написать рецензию
-  </a>
-<% } %>
-            
-            <!-- Действия с книгой -->
-            <div class="book-detailed-actions">
-              <select class="status-select" data-book-id="<%= item.book.id %>">
-                <option value="want_to_read" <%= item.status === 'want_to_read' ? 'selected' : '' %>>Хочу прочитать</option>
-                <option value="reading" <%= item.status === 'reading' ? 'selected' : '' %>>Читаю сейчас</option>
-                <option value="read" <%= item.status === 'read' ? 'selected' : '' %>>Прочитано</option>
-              </select>
-              
-              <form action="/profile/books/<%= item.book.id %>?_method=DELETE" method="POST" class="delete-form">
-        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
-                <button type="submit" class="btn-icon btn-danger" onclick="return confirm('Удалить книгу с полки?')">
-                  <i class="fas fa-trash"></i>
-                </button>
-              </form>
             </div>
           </div>
         </div>
       <% }) %>
     </div>
-    
-    <!-- Пагинация -->
+
     <% if (totalPages > 1) { %>
       <div class="pagination">
         <% if (currentPage > 1) { %>
-          <a href="?status=<%= currentStatus %>&page=<%= currentPage - 1 %>" class="page-link">
-            <i class="fas fa-chevron-left"></i>
-          </a>
+          <a href="?status=<%= currentStatus %>&page=<%= currentPage - 1 %>" class="page-link"><i class="fas fa-chevron-left"></i></a>
         <% } %>
-        
         <% for(let i = 1; i <= totalPages; i++) { %>
-          <% if (i === currentPage) { %>
-            <span class="page-link active"><%= i %></span>
-          <% } else { %>
-            <a href="?status=<%= currentStatus %>&page=<%= i %>" class="page-link"><%= i %></a>
-          <% } %>
+          <a href="?status=<%= currentStatus %>&page=<%= i %>" class="page-link <%= i === currentPage ? 'active' : '' %>"><%= i %></a>
         <% } %>
-        
         <% if (currentPage < totalPages) { %>
-          <a href="?status=<%= currentStatus %>&page=<%= currentPage + 1 %>" class="page-link">
-            <i class="fas fa-chevron-right"></i>
-          </a>
+          <a href="?status=<%= currentStatus %>&page=<%= currentPage + 1 %>" class="page-link"><i class="fas fa-chevron-right"></i></a>
         <% } %>
       </div>
     <% } %>
-    
   <% } else { %>
-    <div class="empty-state">
-      <i class="fas fa-books fa-4x"></i>
-      <h3>Здесь пока пусто</h3>
-      <p>Добавьте книги на полку из <a href="/books">каталога</a></p>
+    <div class="no-books">
+      <div class="no-books-icon"><i class="fas fa-book-bookmark"></i></div>
+      <h2><%= currentStatus === 'all' ? 'Полка пока пуста' : 'В этом статусе пока нет книг' %></h2>
+      <p>Добавляйте книги со страницы книги: «Хочу прочитать», «Читаю», «Прочитано» или «Бросил». Полка запоминает даты, прогресс и заметки.</p>
+      <a href="/books" class="btn btn-primary"><i class="fas fa-layer-group"></i> В каталог</a>
     </div>
   <% } %>
 </div>
 
 <style>
-  .my-books {
-    background: rgba(255, 255, 255, 0.1);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: var(--radius-lg);
-    padding: 2rem;
-    margin: 2rem 0;
-    color: white;
-  }
-  
-  .my-books h1 {
-    margin-bottom: 2rem;
+  .shelf-page { margin-top: 0.5rem; }
+
+  .shelf-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+  .shelf-tabs {
     display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.8rem;
+  }
+
+  .shelf-tab {
+    display: inline-flex;
     align-items: center;
-    gap: 1rem;
-  }
-  
-  .books-stats {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 1rem;
-    margin-bottom: 2rem;
-  }
-  
-  .stat-tab {
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: var(--radius);
-    padding: 1rem;
-    text-align: center;
+    gap: 0.5rem;
+    padding: 0.55rem 1rem;
+    border-radius: 999px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    color: var(--text-muted);
     text-decoration: none;
-    color: white;
+    font-weight: 600;
+    font-size: 0.9rem;
     transition: var(--transition);
   }
-  
-  .stat-tab:hover,
-  .stat-tab.active {
-    background: linear-gradient(135deg, var(--accent), var(--secondary));
-    transform: translateY(-2px);
+
+  .shelf-tab:hover { background: var(--glass-bg-strong); color: #fff; }
+
+  .shelf-tab.active {
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    border-color: transparent;
+    color: #fff;
+    box-shadow: var(--glow-primary);
   }
-  
-  .stat-count {
-    display: block;
-    font-size: 1.8rem;
+
+  .shelf-tab-count {
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.15);
+    font-size: 0.78rem;
     font-weight: 700;
   }
-  
-  .books-grid-detailed {
+
+  /* ===== ПОЛКА С КОРЕШКАМИ ===== */
+  .shelf-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    padding: 1.6rem 1.2rem 1.2rem;
+    background: linear-gradient(180deg, var(--glass-bg), rgba(15, 10, 40, 0.35));
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-lg);
+    align-items: flex-end;
+    overflow: visible;
+  }
+
+  .shelf-cell { flex: 0 0 auto; }
+
+  .book-spine {
+    position: relative;
+    width: 64px;
+    height: 218px;
+    border-radius: 6px 10px 10px 6px;
+    cursor: pointer;
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18), inset 6px 0 10px rgba(0, 0, 0, 0.35), 4px 6px 14px rgba(10, 6, 30, 0.4);
+    transform-origin: bottom left;
+  }
+
+  .book-spine:hover { transform: translateY(-10px) scale(1.04); z-index: 60; }
+
+  .spine-read {
+    background: linear-gradient(160deg, #6366f1 0%, #4f46e5 70%);
+  }
+  .spine-reading {
+    background: linear-gradient(160deg, #a855f7 0%, #7c3aed 70%);
+  }
+  .spine-want_to_read {
+    background: linear-gradient(160deg, #ec4899 0%, #be185d 70%);
+  }
+  .spine-dropped {
+    background: linear-gradient(160deg, #64748b 0%, #475569 70%);
+    filter: saturate(0.6);
+  }
+
+  .spine-link {
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
-  }
-  
-  .book-detailed-card {
-    display: grid;
-    grid-template-columns: 120px 1fr;
-    gap: 1.5rem;
-    background: rgba(0, 0, 0, 0.2);
-    border-radius: var(--radius-lg);
-    padding: 1.5rem;
-    transition: var(--transition);
-  }
-  
-  .book-detailed-card:hover {
-    transform: translateX(10px);
-    background: rgba(0, 0, 0, 0.3);
-  }
-  
-  .book-detailed-cover {
-    position: relative;
-    width: 120px;
-  }
-  
-  .book-detailed-cover img {
-    width: 100%;
-    height: auto;
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
-  }
-  
-  .book-detailed-status {
-    position: absolute;
-    top: -0.5rem;
-    right: -0.5rem;
-    padding: 0.25rem 0.75rem;
-    border-radius: var(--radius-sm);
-    font-size: 0.8rem;
-    font-weight: 500;
-    white-space: nowrap;
-  }
-  
-  .status-read { background: var(--success); }
-  .status-reading { background: var(--warning); color: var(--dark); }
-  .status-want_to_read { background: var(--primary); }
-  
-  .book-detailed-info h3 {
-    margin-bottom: 0.25rem;
-  }
-  
-  .book-detailed-info h3 a {
-    color: white;
-    text-decoration: none;
-  }
-  
-  .book-detailed-info h3 a:hover {
-    text-decoration: underline;
-  }
-  
-  .book-detailed-author {
-    opacity: 0.8;
-    margin-bottom: 0.5rem;
-  }
-  
-  .book-detailed-meta {
-    display: flex;
-    gap: 1rem;
-    font-size: 0.9rem;
-    opacity: 0.7;
-    margin-bottom: 0.5rem;
-  }
-  
-  .book-detailed-rating {
-    display: flex;
     align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 1rem;
-  }
-  
-  .user-review-info {
-    background: rgba(255, 255, 255, 0.1);
-    padding: 1rem;
-    border-radius: var(--radius);
-    margin: 1rem 0;
-  }
-  
-  .review-excerpt {
-    font-size: 0.9rem;
-    opacity: 0.8;
-    margin: 0.5rem 0;
-  }
-  
-  .book-detailed-actions {
-    display: flex;
-    gap: 0.5rem;
-    margin-top: 1rem;
-  }
-  
-  .status-select {
-    padding: 0.5rem;
-    border-radius: var(--radius);
-    background: rgba(255, 255, 255, 0.1);
-    color: white;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    cursor: pointer;
-  }
-  
-  .btn-small {
-    display: inline-block;
-    padding: 0.5rem 1rem;
-    border-radius: var(--radius);
+    justify-content: space-between;
+    height: 100%;
+    padding: 0.8rem 0.35rem;
     text-decoration: none;
-    font-size: 0.9rem;
-    transition: var(--transition);
   }
-  
-  .btn-icon {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    border: none;
-    cursor: pointer;
-    transition: var(--transition);
-  }
-  
-  .btn-danger {
-    background: var(--danger);
-    color: white;
-  }
-  
-  .btn-danger:hover {
-    transform: scale(1.1);
-  }
-  
-  .delete-form {
-    display: inline;
-  }
-  
-  
- .empty-state p a {
-  color: #fdba74;
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
-  transition: all 0.3s ease;
-}
 
-.empty-state p a:hover {
-  color: #fdba74;
-  text-decoration-thickness: 3px;
-  text-underline-offset: 6px;
-}
-
-body.theme-dark .empty-state p a {
-  color: #fdba74;
-}
-
-body.theme-dark .empty-state p a:hover {
-  color: #fed7aa;
-}
-@media (max-width: 768px) {
-    .book-detailed-card {
-      grid-template-columns: 1fr;
-    }
-    
-    .book-detailed-cover {
-      width: 100px;
-      margin: 0 auto;
-    }
+  .spine-title {
+    writing-mode: vertical-rl;
+    rotate: 180deg;
+    color: #fff;
+    font-size: 0.74rem;
+    font-weight: 700;
+    line-height: 1.1;
+    max-height: 168px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.4);
   }
-  .read-more-block summary { color: var(--accent); cursor: pointer; font-weight: 700; }
-  .read-more-block p { margin-top: 0.5rem; }
+
+  .spine-author {
+    writing-mode: vertical-rl;
+    rotate: 180deg;
+    color: rgba(255, 255, 255, 0.75);
+    font-size: 0.6rem;
+    max-height: 60px;
+    overflow: hidden;
+  }
+
+  /* Выезжающая карточка при hover */
+  .spine-hover-card {
+    position: absolute;
+    left: 58px;
+    top: -6px;
+    width: 300px;
+    background: var(--glass-bg-deep);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border: 1px solid var(--glass-border-strong);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    display: flex;
+    gap: 0.9rem;
+    padding: 0.9rem;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(-8px);
+    transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 70;
+    color: var(--text);
+  }
+
+  .book-spine:hover .spine-hover-card,
+  .book-spine:focus-within .spine-hover-card {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(0);
+  }
+
+  .spine-cover {
+    width: 78px;
+    height: 116px;
+    object-fit: cover;
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+    flex-shrink: 0;
+  }
+
+  .spine-hover-body { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 0.3rem; }
+  .spine-hover-title { font-weight: 700; color: #fff; font-size: 0.92rem; line-height: 1.3; }
+  .spine-hover-author { font-size: 0.8rem; color: var(--text-muted); }
+
+  .spine-progress {
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+    margin-top: 0.2rem;
+  }
+
+  .spine-progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--secondary), var(--accent));
+    border-radius: inherit;
+    box-shadow: 0 0 8px rgba(236, 72, 153, 0.5);
+  }
+
+  .spine-progress-label { font-size: 0.74rem; color: var(--text-faint); }
+  .spine-stars { color: var(--gold); font-size: 0.78rem; display: inline-flex; gap: 2px; }
+  .spine-dates { display: flex; gap: 0.7rem; font-size: 0.72rem; color: var(--text-faint); flex-wrap: wrap; }
+  .spine-dates i { color: var(--secondary-light); }
+  .spine-note {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    padding: 0.4rem 0.55rem;
+    line-height: 1.4;
+  }
+  .spine-note i { color: var(--gold); }
+
+  .spine-hover-actions { display: flex; gap: 0.4rem; margin-top: 0.25rem; align-items: center; }
+  .spine-review-link { font-size: 0.76rem; color: var(--gold); text-decoration: none; }
+
+  .shelf-page .shelf-actions { margin: 0; }
+
+  @media (max-width: 768px) {
+    .shelf-row { gap: 0.45rem; padding: 1.2rem 0.8rem; justify-content: flex-start; }
+    .book-spine { width: 52px; height: 180px; }
+    .spine-title { font-size: 0.66rem; max-height: 140px; }
+    .spine-hover-card { display: none; }
+    .shelf-cell { margin-bottom: 0; }
+  }
+
+  /* Мобильная альтернатива: полка превращается в сетку карточек */
+  @media (max-width: 560px) {
+    .shelf-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+    .shelf-cell { flex: 1 1 auto; }
+    .book-spine { width: 100%; height: auto; min-height: 200px; }
+    .spine-link { padding: 1rem 0.6rem; }
+    .spine-title, .spine-author { writing-mode: horizontal-tb; rotate: none; max-height: none; }
+    .spine-hover-card { display: none; }
+  }
+
+  @media print {
+    .header, .footer, .bottom-nav, .shelf-tabs, .spine-hover-actions, .alert, .pagination { display: none !important; }
+    body { background: #fff !important; color: #000 !important; }
+    .spine-hover-card { display: none !important; }
+  }
 </style>
-
-<script>
-  // Обновление статуса книги
-  document.querySelectorAll('.status-select').forEach(select => {
-    select.addEventListener('change', async function() {
-      const bookId = this.dataset.bookId;
-      const status = this.value;
-      
-      try {
-        const response = await fetch('/profile/books/status', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
-          },
-          body: JSON.stringify({ book_id: bookId, status })
-        });
-        
-        if (response.ok) {
-          location.reload();
-        } else {
-          alert('Ошибка при обновлении статуса');
-        }
-      } catch (error) {
-        console.error('Error:', error);
-      }
-    });
-  });
-</script>

@@ -94,14 +94,21 @@
             <span>Читаю сейчас</span>
           </button>
           
-          <button class="btn shelf-btn <%= userBookStatus === 'read' ? 'btn-primary is-active' : 'btn-outline' %>" 
+          <button class="btn shelf-btn <%= userBookStatus === 'read' ? 'btn-primary is-active' : 'btn-outline' %>"
                   data-status="read"
                   data-book-id="<%= book.id %>">
             <i class="fas fa-circle-check"></i>
             <span>Прочитано</span>
           </button>
+
+          <button class="btn shelf-btn <%= userBookStatus === 'dropped' ? 'btn-primary is-active' : 'btn-outline' %>"
+                  data-status="dropped"
+                  data-book-id="<%= book.id %>">
+            <i class="fas fa-hand"></i>
+            <span>Бросил(а)</span>
+          </button>
         </div>
-        
+
         <% if (userBookStatus) { %>
           <div class="book-status-message" id="book-status-message">
             <i class="fas fa-circle-info"></i>
@@ -111,6 +118,8 @@
               Вы читаете эту книгу сейчас
             <% } else if (userBookStatus === 'read') { %>
               Вы уже прочитали эту книгу
+            <% } else if (userBookStatus === 'dropped') { %>
+              Вы отложили эту книгу. <a href="/profile/books/<%= book.id %>/edit">Записать причину в заметку</a>
             <% } %>
           </div>
         <% } %>
@@ -202,7 +211,21 @@
             
             <% const reviewPreview = truncateText(review.content, 240); %>
             <div class="review-content">
-              <% if (reviewPreview.isTruncated) { %>
+              <% if (review.is_spoiler) { %>
+                <div class="spoiler-wrap">
+                  <div class="spoiler-content">
+                    <% if (reviewPreview.isTruncated) { %>
+                      <p><%= reviewPreview.text %></p>
+                      <p class="spoiler-full" hidden><%= reviewPreview.fullText %></p>
+                    <% } else { %>
+                      <p><%= reviewPreview.fullText %></p>
+                    <% } %>
+                  </div>
+                  <button type="button" class="spoiler-reveal-btn">
+                    <i class="fas fa-eye-slash"></i> Показать спойлеры
+                  </button>
+                </div>
+              <% } else if (reviewPreview.isTruncated) { %>
                 <p><%= reviewPreview.text %></p>
                 <details class="read-more-block">
                   <summary><span class="more-label">Читать дальше</span><span class="less-label">Свернуть</span></summary>
@@ -296,6 +319,51 @@
     <% } %>
   </div>
   
+  <!-- Обсуждение книги -->
+  <div class="book-discussion" id="discussion">
+    <div class="section-head">
+      <h2 class="section-title"><i class="fas fa-comments"></i> Обсуждение книги
+        <% if (discussionCount > 0) { %><span class="rating-count">(<%= discussionCount %>)</span><% } %>
+      </h2>
+    </div>
+
+    <% if (user) { %>
+      <form action="/books/<%= book.id %>/discussion" method="POST" class="discussion-form">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+        <img src="<%= getAvatarUrl(user.avatar, user.avatar_public_id) %>" alt="<%= user.name %>" class="discussion-form-avatar">
+        <div class="discussion-form-body">
+          <textarea name="content" rows="3" maxlength="3000" required minlength="2" placeholder="Поделитесь мыслями о книге — без обязательных звёзд и структуры рецензии..." data-reply-placeholder="Ваш ответ на сообщение..."></textarea>
+          <input type="hidden" name="parent_id" value="" id="discussion-parent-id">
+          <div class="discussion-form-footer">
+            <span class="discussion-replying" id="discussion-replying" hidden>
+              Ответ: <strong id="discussion-replying-name"></strong>
+              <button type="button" id="discussion-cancel-reply" class="discussion-cancel"><i class="fas fa-xmark"></i> отмена</button>
+            </span>
+            <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-paper-plane"></i> Отправить</button>
+          </div>
+        </div>
+      </form>
+    <% } else { %>
+      <div class="login-to-action">
+        <i class="fas fa-lock"></i>
+        <a href="/auth/login">Войдите</a>, чтобы участвовать в обсуждении книги
+      </div>
+    <% } %>
+
+    <% if (discussion.length > 0) { %>
+      <div class="discussion-list">
+        <% discussion.forEach(msg => { %>
+          <%- include('../partials/discussion-message', { msg, user, csrfToken, isReply: false }) %>
+        <% }) %>
+      </div>
+    <% } else { %>
+      <div class="no-reviews discussion-empty">
+        <i class="fas fa-comments fa-2x"></i>
+        <p>Обсуждение ещё не началось. Первое сообщение создаст тред этой книги!</p>
+      </div>
+    <% } %>
+  </div>
+
   <!-- Похожие книги -->
   <% if (similarBooks && similarBooks.length > 0) { %>
     <div class="similar-books">
@@ -330,7 +398,7 @@
             'Content-Type': 'application/json',
             'X-CSRF-Token': CSRF
           },
-          body: JSON.stringify({ book_id: bookId, status })
+          body: JSON.stringify({ book_id: bookId, status, toggle: wasActive ? 'true' : 'false' })
         });
 
         if (!response.ok) {
@@ -340,14 +408,17 @@
           return;
         }
 
+        const data = await response.json();
         const buttons = document.querySelectorAll('.shelf-buttons .shelf-btn');
-        if (wasActive) {
-          // Повторное нажатие — снять статус (полка обновится после перезагрузки)
+        if (data.removed) {
+          // Повторное нажатие — книга снята с полки
           this.classList.remove('btn-primary', 'is-active');
           this.classList.add('btn-outline');
           const msg = document.getElementById('book-status-message');
           if (msg) msg.remove();
-        } else {
+          return;
+        }
+        if (!wasActive) {
           buttons.forEach(btn => {
             btn.classList.remove('btn-primary', 'is-active');
             btn.classList.add('btn-outline');
@@ -417,6 +488,85 @@
         }
       } catch (error) {
         console.error('Error:', error);
+      }
+    });
+  });
+
+  // ===== Спойлер-плашки =====
+  document.querySelectorAll('.spoiler-reveal-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const wrap = btn.closest('.spoiler-wrap');
+      wrap.classList.add('spoiler-open');
+      const full = wrap.querySelector('.spoiler-full');
+      if (full) full.hidden = false;
+      btn.remove();
+    });
+  });
+
+  // ===== Обсуждение книги =====
+  const replyInput = document.getElementById('discussion-parent-id');
+  const replyNotice = document.getElementById('discussion-replying');
+  const replyName = document.getElementById('discussion-replying-name');
+  const textarea = document.querySelector('.discussion-form textarea');
+
+  document.querySelectorAll('.discussion-reply-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (!replyInput) return;
+      replyInput.value = btn.dataset.messageId;
+      replyName.textContent = btn.dataset.author;
+      replyNotice.hidden = false;
+      textarea?.focus();
+      textarea?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  });
+
+  document.getElementById('discussion-cancel-reply')?.addEventListener('click', () => {
+    replyInput.value = '';
+    replyNotice.hidden = true;
+  });
+
+  // Реакции на сообщения обсуждения
+  document.querySelectorAll('.discussion-react').forEach(btn => {
+    btn.addEventListener('click', async function () {
+      if (!isAuthorized) {
+        alert('Реакции доступны только авторизованным пользователям.');
+        return;
+      }
+      const messageId = this.dataset.messageId;
+      const type = this.dataset.type;
+      try {
+        const response = await fetch(`/books/<%= book.id %>/discussion/${messageId}/rate`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF },
+          body: JSON.stringify({ type })
+        });
+        if (!response.ok) {
+          const err = await response.json().catch(() => ({}));
+          alert(err.error || 'Ошибка реакции');
+          return;
+        }
+        const data = await response.json();
+        const container = this.closest('.discussion-actions');
+        const likeBtn = container.querySelector('[data-type="like"]');
+        const dislikeBtn = container.querySelector('[data-type="dislike"]');
+        container.querySelector('.discussion-likes').textContent = data.likes;
+        container.querySelector('.discussion-dislikes').textContent = data.dislikes;
+        [likeBtn, dislikeBtn].forEach(b => b.classList.remove('active-like', 'active-dislike'));
+        [likeBtn, dislikeBtn].forEach(b => {
+          b.querySelector('i').className = b.dataset.type === 'like'
+            ? `fa-${b.classList.contains('active-like') ? 'solid' : 'regular'} fa-thumbs-up`
+            : `fa-regular fa-thumbs-down`;
+          b.querySelector('i').className = b.dataset.type === 'like' ? 'far fa-thumbs-up' : 'far fa-thumbs-down';
+        });
+        if (data.myReaction === 'like') {
+          likeBtn.classList.add('active-like');
+          likeBtn.querySelector('i').className = 'fas fa-thumbs-up';
+        } else if (data.myReaction === 'dislike') {
+          dislikeBtn.classList.add('active-dislike');
+          dislikeBtn.querySelector('i').className = 'fas fa-thumbs-down';
+        }
+      } catch (error) {
+        console.error('Ошибка реакции:', error);
       }
     });
   });

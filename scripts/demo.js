@@ -24,9 +24,14 @@ const bcrypt = require('bcrypt');
 const sequelize = require('../config/database');
 const {
   User, Genre, Book, Review, UserBook,
-  ForumCategory, ForumTopic, ForumPost
+  ForumCategory, ForumTopic, ForumPost,
+  BookDiscussion
 } = require('../models');
 const { recalcBookRating } = require('../services/bookStats');
+
+// pg-mem не поддерживает самоссылочный внешний ключ при CREATE TABLE.
+// В демо-режиме снимаем references с parent_id (на реальном Postgres FK остаётся).
+delete BookDiscussion.rawAttributes.parent_id.references;
 
 const GENRES = ['Классика', 'Фантастика', 'Фэнтези', 'Детектив', 'Роман', 'Психология', 'Приключения', 'Ужасы'];
 
@@ -64,6 +69,7 @@ const REVIEWS = [
   { book: 'Война и мир', email: 'user@test.ru', rating: 5, content: 'Великолепный роман, который стоит прочитать каждому. Толстой мастерски переплетает сотни судеб, а сцены Бородинского сражения просто завораживают. Да, объём пугает, но история того стоит!' },
   { book: 'Война и мир', email: 'user2@test.ru', rating: 4, content: 'Масштабно, глубоко, местами тяжело из-за философских отступлений. Семейные линии Болконских и Ростовых — лучшее, что есть в русской прозе.' },
   { book: 'Война и мир', email: 'mod@test.ru', rating: 5, content: 'Перечитываю третий раз и каждый раз нахожу новое. Князь Андрей и небо Аустерлица — сцена, которую помнишь всю жизнь.' },
+  { book: 'Преступление и наказание', email: 'mod@test.ru', rating: 5, content: 'Раскольников сдаётся только в эпилоге — и это правильно: совесть должна сама его сломать. Соня проходит путь от жертвы к опоре. Финал с побережьем Иртыша даёт надежду на возрождение.', spoiler: true },
   { book: 'Мастер и Маргарита', email: 'user@test.ru', rating: 5, content: '«Рукописи не горят» — фраза, ставшая частью нашей жизни. Воланд и его свита, бал сатаны, линия Пилата — роман-парадокс, который невозможно забыть.' },
   { book: 'Мастер и Маргарита', email: 'user2@test.ru', rating: 5, content: 'Читала в школе, перечитала во взрослом возрасте — это две разные книги. В 30+ понимаешь про любовь и покой совсем другое.' },
   { book: 'Мастер и Маргарита', email: 'mod@test.ru', rating: 4, content: 'Московские главы смешнее и живее ершалаимских, но вместе они — гениальный целостный организм.' },
@@ -86,11 +92,14 @@ const TOPICS = [
 ];
 
 const USERBOOKS = [
-  { email: 'user@test.ru', book: 'Три товарища', status: 'reading' },
-  { email: 'user@test.ru', book: 'Психология влияния', status: 'read' },
+  { email: 'user@test.ru', book: 'Три товарища', status: 'reading', started_at: '2026-11-20', pages_read: 186, note: 'Читаю в метро по главе в день. Гимар и Лене — лучшие друзья в литературе.' },
+  { email: 'user@test.ru', book: 'Психология влияния', status: 'read', started_at: '2026-11-02', finished_at: '2026-11-16', pages_read: 416, user_rating: 4, note: 'Взаимность и дефицит — объяснение половины моих импульсивных покупок.' },
   { email: 'user@test.ru', book: 'Дюна', status: 'want_to_read' },
-  { email: 'user2@test.ru', book: 'Игра престолов', status: 'reading' },
-  { email: 'user2@test.ru', book: 'Оно', status: 'read' }
+  { email: 'user@test.ru', book: 'Оно', status: 'dropped', started_at: '2026-10-05', pages_read: 340, note: 'Тяжело на ночь читать, дошёл до второго флешбэка — отложил до отпуска.' },
+  { email: 'user2@test.ru', book: 'Игра престолов', status: 'reading', started_at: '2026-11-25', pages_read: 512, user_rating: 5 },
+  { email: 'user2@test.ru', book: 'Оно', status: 'read', finished_at: '2026-11-10', pages_read: 1248, user_rating: 5, note: 'Дети против зла — формула, которая всегда работает.' },
+  { email: 'user2@test.ru', book: 'Гордость и предубеждение', status: 'read', finished_at: '2026-10-22', pages_read: 432, user_rating: 5 },
+  { email: 'mod@test.ru', book: 'Война и мир', status: 'read', finished_at: '2026-09-30', pages_read: 1225, user_rating: 5, note: 'Третий круг прочитания завершён.' }
 ];
 
 async function seed() {
@@ -103,7 +112,7 @@ async function seed() {
   const admin = await User.create({ name: 'Администратор', email: 'admin@test.ru', password_hash: hash, role: 'admin', views_count: 0 });
   const mod = await User.create({ name: 'Модератор Мария', email: 'mod@test.ru', password_hash: hash, role: 'moderator' });
   const user = await User.create({ name: 'Читатель Валера', email: 'user@test.ru', password_hash: hash, role: 'user' });
-  const user2 = await User.create({ name: 'Читатель Аня', email: 'user2@test.ru', password_hash: hash, role: 'user' });
+  const user2 = await User.create({ name: 'Читатель Аня', email: 'user2@test.ru', password_hash: hash, role: 'user', profile_public: false });
 
   const genreByName = {};
   for (const name of GENRES) {
@@ -138,6 +147,7 @@ async function seed() {
       content: r.content,
       likes_count: Math.floor(Math.random() * 12),
       dislikes_count: Math.floor(Math.random() * 3),
+      is_spoiler: Boolean(r.spoiler),
       is_moderated: true
     });
   }
@@ -146,7 +156,12 @@ async function seed() {
     await UserBook.create({
       user_id: userByEmail[ub.email].id,
       book_id: bookByTitle[ub.book].id,
-      status: ub.status
+      status: ub.status,
+      started_at: ub.started_at || null,
+      finished_at: ub.finished_at || null,
+      pages_read: ub.pages_read || null,
+      user_rating: ub.user_rating || null,
+      note: ub.note || null
     });
   }
 
@@ -188,7 +203,37 @@ async function seed() {
     await recalcBookRating(book.id);
   }
 
-  console.log('Демо-данные готовы: 4 пользователя, 8 жанров, 20 книг, рецензии, полки, форум.');
+  // ===== Обсуждение книг =====
+  const margarita = bookByTitle['Мастер и Маргарита'];
+  const dune = bookByTitle['Дюна'];
+
+  const disc1 = await BookDiscussion.create({
+    book_id: margarita.id, user_id: user.id,
+    content: 'Кто для вас Воланд — судья, дьявол-искуситель или просто storyteller, ради которого всё и написано? Мне кажется, Булгаков не даёт однозначного ответа специально.',
+    likes_count: 3, is_moderated: true
+  });
+  await BookDiscussion.create({
+    book_id: margarita.id, user_id: user2.id, parent_id: disc1.id,
+    content: 'Скорее судья, который видит людей насквозь. Помнишь сцену в варьете? Он не創 зла — он лишь даёт маскам упасть.',
+    likes_count: 2, is_moderated: true
+  });
+  await BookDiscussion.create({
+    book_id: margarita.id, user_id: mod.id,
+    content: 'А Маргарита — про то, что любовь сильнее дьявола. Бал сатаны ради спасения Мастера — лучшее доказательство.',
+    likes_count: 1, is_moderated: true
+  });
+  const disc2 = await BookDiscussion.create({
+    book_id: dune.id, user_id: user2.id,
+    content: 'Дочитала первую треть. Пол слишком «правильный» герой? Или это задел под падение в следующих книгах?',
+    likes_count: 1, is_moderated: true
+  });
+  await BookDiscussion.create({
+    book_id: dune.id, user_id: user.id, parent_id: disc2.id,
+    content: 'Это именно задел. Дюна — история про опасность мессий, а не про восхождение героя. Дальше поймёшь.',
+    likes_count: 2, is_moderated: true
+  });
+
+  console.log('Демо-данные готовы: 4 пользователя, 8 жанров, 20 книг, рецензии, полки-память, форум, обсуждения.');
   console.log('Тестовые аккаунты (пароль password123):');
   console.log('  admin@test.ru — администратор');
   console.log('  mod@test.ru   — модератор');

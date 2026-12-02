@@ -62,6 +62,12 @@ const User = sequelize.define('User', {
     allowNull: true,
     defaultValue: '',
   },
+  // Приватность: false — публичный профиль показывает только ограниченную карточку
+  profile_public: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: true,
+    allowNull: false
+  },
   isBlocked: {
     type: DataTypes.BOOLEAN,
     defaultValue: false,
