@@ -154,6 +154,7 @@
           <!-- Форма действий для необработанных -->
           <% if (item.status === 'appealed') { %>
             <form action="/admin/forum/appeals/<%= item.id %>/resolve" method="POST" class="action-form">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
               <div class="action-input-group">
                 <div class="input-wrapper">
                   <i class="fas fa-comment"></i>

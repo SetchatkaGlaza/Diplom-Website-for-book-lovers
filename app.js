@@ -21,16 +21,29 @@ const adminForumRoutes = require('./routes/adminForum');
 
 const globalData = require('./middlewares/globalData');
 const errorHandler = require('./middlewares/errorHandler');
+const { csrfProtection } = require('./middlewares/csrf');
+const securityHeaders = require('./middlewares/securityHeaders');
 const { getAvatarUrl, getCoverUrl } = require('./utils/imageUrls');
 const { truncateText } = require('./utils/textUtils');
 
 const app = express();
+app.disable('x-powered-by');
 const PORT = process.env.PORT || 3000;
 const isProduction = process.env.NODE_ENV === 'production';
 const enableSchemaSync = process.env.DB_SYNC_ALTER === 'true';
 const HOME_PAGE_TITLE = 'Главная';
 
-if (isProduction) app.set('trust proxy', 1);
+if (isProduction) {
+  app.set('trust proxy', 1);
+  if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET === 'house') {
+    console.error('FATAL: в production обязателен SESSION_SECRET (длинный случайный, не "house").');
+    process.exit(1);
+  }
+} else if (!process.env.SESSION_SECRET) {
+  console.warn('WARN: SESSION_SECRET не задан, используется dev-значение. Для прода задайте в .env.');
+}
+
+app.use(securityHeaders);
 
 app.set('view engine', 'ejs');
 app.set('views', './views');
@@ -43,7 +56,7 @@ app.use(methodOverride('_method'));
 app.use(express.static('public'));
 
 app.use(session({
-  secret: process.env.SESSION_SECRET || 'house',
+  secret: process.env.SESSION_SECRET || 'dev-only-insecure-secret-change-me',
   resave: false,
   saveUninitialized: false,
   cookie: {
@@ -62,6 +75,14 @@ const authLimiter = rateLimit({
   legacyHeaders: false
 });
 
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  message: 'Слишком много попыток входа. Попробуйте через 15 минут.',
+  standardHeaders: true,
+  legacyHeaders: false
+});
+
 app.use(flash());
 app.use((req, res, next) => {
   res.locals.success_msg = req.flash('success');
@@ -74,9 +95,11 @@ app.use((req, res, next) => {
 });
 
 app.use(globalData);
+app.use(csrfProtection);
 
 app.use('/auth/forgot-password', authLimiter);
 app.use('/auth/reset-password', authLimiter);
+app.use('/auth/login', loginLimiter);
 
 app.use('/auth', authRoutes);
 app.use('/books', bookRoutes);
@@ -177,12 +200,14 @@ const ensureEmailChangeRequestsTable = async () => {
 const startServer = async () => {
   try {
     await sequelize.authenticate();
-    await ensureCompatibilityColumns();
-    await ensureEmailChangeRequestsTable();
 
+    // Сначала sync (для пустой БД), потом ensure-совместимость.
     if (!isProduction && enableSchemaSync) {
       await sequelize.sync({ alter: true });
     }
+
+    await ensureCompatibilityColumns();
+    await ensureEmailChangeRequestsTable();
 
     app.listen(PORT, () => {
       console.log(`Сервер запущен на http://localhost:${PORT}`);

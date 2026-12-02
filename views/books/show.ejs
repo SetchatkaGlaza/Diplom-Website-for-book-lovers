@@ -216,6 +216,7 @@
                       <i class="fas fa-edit"></i> Редактировать
                     </a>
                     <form action="/reviews/<%= review.id %>?_method=DELETE" method="POST" class="inline-form">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
                       <button type="submit" class="review-action-btn delete-review-btn" onclick="return confirm('Удалить рецензию?')">
                         <i class="fas fa-trash"></i> Удалить
                       </button>
@@ -231,6 +232,7 @@
                     <i class="fas fa-edit"></i> Редактировать
                   </a>
                   <form action="/reviews/<%= review.id %>?_method=DELETE" method="POST" class="inline-form">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
                     <button type="submit" class="review-action-btn delete-review-btn" onclick="return confirm('Удалить рецензию?')">
                       <i class="fas fa-trash"></i> Удалить
                     </button>
@@ -852,7 +854,8 @@
         const response = await fetch('/profile/books/status', {
           method: 'POST',
           headers: {
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
           },
           body: JSON.stringify({ book_id: bookId, status })
         });
@@ -893,7 +896,8 @@
         const response = await fetch('/reviews/' + reviewId + '/rate', {
           method: 'POST',
           headers: {
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
           },
           body: JSON.stringify({ type: type })
         });

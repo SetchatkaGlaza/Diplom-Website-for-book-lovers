@@ -8,6 +8,14 @@
       <p>Введите email и пароль.</p>
     </div>
     
+    <!-- Уведомление о блокировке -->
+    <% if (locals.blocked) { %>
+      <div class="alert alert-danger">
+        <i class="fas fa-ban"></i>
+        Ваш аккаунт заблокирован. Обратитесь к администратору.
+      </div>
+    <% } %>
+    
     <!-- Вывод ошибок -->
     <% if (locals.errors && errors.length > 0) { %>
       <div class="alert alert-danger">
@@ -36,6 +44,7 @@
     <% } %>
     
     <form action="/auth/login" method="POST" class="auth-form">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
       <!-- Email -->
       <div class="form-group">
         <label for="email">

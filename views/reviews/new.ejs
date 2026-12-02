@@ -32,6 +32,7 @@
   <% } %>
   
   <form action="/reviews/new/<%= book.id %>" method="POST" class="review-form">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
     <div class="form-group">
       <label>Ваша оценка <span class="required">*</span></label>
       <div class="rating-input">

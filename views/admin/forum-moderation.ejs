@@ -39,16 +39,20 @@
             <div class="moderation-actions">
               <a href="/admin/forum/topic/<%= topic.id %>/posts" class="btn btn-outline"><i class="fas fa-list"></i> Сообщения</a>
               <form action="/admin/forum/topic/<%= topic.id %>/approve?page=<%= currentPage %>" method="POST">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
                 <button type="submit" class="btn btn-success"><i class="fas fa-check"></i> Одобрить</button>
               </form>
               <form action="/admin/forum/topic/<%= topic.id %>/lock" method="POST">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
                 <button type="submit" class="btn btn-outline"><i class="fas fa-lock"></i> <%= topic.is_locked ? 'Открыть' : 'Закрыть' %></button>
               </form>
               <form action="/admin/forum/topic/<%= topic.id %>/pin" method="POST">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
                 <button type="submit" class="btn btn-outline"><i class="fas fa-thumbtack"></i> <%= topic.is_pinned ? 'Открепить' : 'Закрепить' %></button>
               </form>
             </div>
             <form action="/admin/forum/topic/<%= topic.id %>/reject" method="POST" class="reject-form-inline">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
               <input type="text" name="reason" required placeholder="Причина отклонения темы">
               <button type="submit" class="btn btn-danger"><i class="fas fa-times"></i> Отклонить</button>
             </form>

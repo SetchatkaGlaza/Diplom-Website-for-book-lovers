@@ -1,4 +1,5 @@
 const emailService = require('../config/email');
+const { validateEmail, validatePersonName, validatePlainText } = require('../utils/validators');
 
 exports.getAbout = (req, res) => {
   res.render('pages/about', {
@@ -59,6 +60,32 @@ exports.getContact = (req, res) => {
 };
 
 exports.postContact = async (req, res) => {
-  req.flash('success', 'Спасибо! Свяжитесь с нами по email: Korepin.eil@yandex.ru');
+  const name = String(req.body.name || '').trim();
+  const email = String(req.body.email || '').trim();
+  const message = String(req.body.message || '').trim();
+
+  const nameCheck = validatePersonName(name, 'Имя');
+  const emailCheck = validateEmail(email);
+  const messageCheck = validatePlainText(message, 'Сообщение', { required: true, min: 10, max: 5000 });
+
+  const errors = [nameCheck.error, emailCheck.error, messageCheck.error].filter(Boolean);
+  if (errors.length > 0) {
+    req.flash('error', errors.join(' '));
+    return res.redirect('/contact');
+  }
+
+  const result = await emailService.sendContactEmail(
+    nameCheck.value,
+    emailCheck.value,
+    'Сообщение с сайта',
+    messageCheck.value
+  );
+
+  if (result && result.success) {
+    req.flash('success', 'Спасибо! Ваше сообщение отправлено, мы ответим на email в ближайшее время.');
+  } else {
+    console.error('Не удалось отправить письмо с формы контактов');
+    req.flash('error', 'Не удалось отправить сообщение. Напишите нам напрямую: BookLoversOfficial@yandex.ru');
+  }
   res.redirect('/contact');
 };

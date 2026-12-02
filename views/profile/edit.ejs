@@ -29,6 +29,7 @@
         </div>
         
         <form action="/profile/avatar" method="POST" enctype="multipart/form-data" class="avatar-form">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
           <div class="file-input-wrapper">
             <input type="file" name="avatar" id="avatar" accept="image/*" required>
             <label for="avatar" class="btn btn-outline">
@@ -51,6 +52,7 @@
       <div class="edit-section">
         <h3>Основная информация</h3>
         <form action="/profile/edit" method="POST" class="edit-form">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
           <div class="form-group">
             <label for="name">Имя</label>
             <input 
@@ -85,6 +87,7 @@
       <div class="edit-section">
         <h3>Смена пароля</h3>
         <form action="/profile/change-password" method="POST" class="edit-form">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
           <div class="form-group">
             <label for="current_password">Текущий пароль</label>
             <input 

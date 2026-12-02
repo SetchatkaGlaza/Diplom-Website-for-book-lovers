@@ -95,6 +95,7 @@
               </select>
               
               <form action="/profile/books/<%= item.book.id %>?_method=DELETE" method="POST" class="delete-form">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
                 <button type="submit" class="btn-icon btn-danger" onclick="return confirm('Удалить книгу с полки?')">
                   <i class="fas fa-trash"></i>
                 </button>
@@ -376,7 +377,8 @@ body.theme-dark .empty-state p a:hover {
         const response = await fetch('/profile/books/status', {
           method: 'POST',
           headers: {
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
           },
           body: JSON.stringify({ book_id: bookId, status })
         });

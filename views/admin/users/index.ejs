@@ -135,6 +135,7 @@
                     <details class="admin-appoint-details">
                       <summary><i class="fas fa-user-plus"></i> Назначить админом</summary>
                       <form action="/admin/users/<%= profileUser.id %>/role" method="POST" class="admin-appoint-form">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
                         <input type="hidden" name="role" value="admin">
                         <label>
                           Причина назначения
@@ -158,6 +159,7 @@
                     <a href="/profile/<%= profileUser.id %>" target="_blank" rel="noopener" class="action-btn approve" title="Открыть профиль"><i class="fas fa-user"></i></a>
                     <% if (profileUser.id !== user.id) { %>
                       <form action="/admin/users/<%= profileUser.id %>/toggle-block" method="POST">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
                         <button type="submit" class="action-btn <%= profileUser.isBlocked ? 'approve' : 'delete' %>"
                                 title="<%= profileUser.isBlocked ? 'Разблокировать' : 'Заблокировать' %>">
                           <i class="fas <%= profileUser.isBlocked ? 'fa-unlock' : 'fa-lock' %>"></i>
@@ -334,7 +336,8 @@
         const response = await fetch(`/admin/users/${userId}/role`, {
           method: 'POST',
           headers: {
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
           },
           body: JSON.stringify({ role, reason })
         });

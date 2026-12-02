@@ -36,7 +36,8 @@ exports.errorHandler = (err, req, res, next) => {
   }
 
   try {
-    res.status(status).render(`errors/${status}`, {
+    const errorView = status === 404 ? 'errors/404' : (status < 500 ? 'errors/400' : 'errors/500');
+    res.status(status).render(errorView, {
       title: status === 404 ? 'Страница не найдена' : 'Ошибка сервера',
       message: err.message,
       error: process.env.NODE_ENV === 'development' ? err : {},

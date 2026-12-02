@@ -29,6 +29,7 @@
     <% } %>
     
     <form action="/auth/register" method="POST" class="auth-form">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
       <!-- Имя -->
       <div class="form-group">
         <label for="name">

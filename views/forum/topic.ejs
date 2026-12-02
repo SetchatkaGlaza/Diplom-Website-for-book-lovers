@@ -149,6 +149,7 @@
       </div>
 
       <form action="/forum/topic/<%= topic.id %>/reply" method="POST" class="reply-form" id="reply-form">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
         <textarea
           id="reply-content"
           name="content"
@@ -308,7 +309,7 @@
   document.getElementById('subscribeBtn')?.addEventListener('click', async function() {
     const topicId = this.dataset.topicId;
     try {
-      const response = await fetch(`/forum/topic/${topicId}/subscribe`, { method: 'POST' });
+      const response = await fetch(`/forum/topic/${topicId}/subscribe`, { method: 'POST', headers: { 'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content } });
       if (response.ok) {
         const data = await response.json();
         if (data.action === 'subscribed') {
@@ -336,7 +337,7 @@
       this.style.opacity = '0.6';
 
       try {
-        const response = await fetch(`/forum/post/${postId}/like`, { method: 'POST', headers: { 'Content-Type': 'application/json' } });
+        const response = await fetch(`/forum/post/${postId}/like`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content } });
         if (response.ok) {
           const data = await response.json();
           if (data.success) {

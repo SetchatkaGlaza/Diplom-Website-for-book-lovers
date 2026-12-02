@@ -110,9 +110,14 @@ exports.postNewReview = async (req, res) => {
 
     if (errors.length > 0) {
       const book = await Book.findByPk(bookId);
+      if (!book) {
+        req.flash('error', 'Книга не найдена');
+        return res.redirect('/books');
+      }
       return res.render('reviews/new', {
         title: `Рецензия на книгу: ${book.title}`,
         book,
+        warning: null,
         errors,
         rating: rating || null,
         content: contentValidation.value || ''

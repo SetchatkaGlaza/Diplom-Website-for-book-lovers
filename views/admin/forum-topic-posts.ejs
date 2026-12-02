@@ -18,9 +18,11 @@
 
     <div class="moderation-actions">
       <form action="/admin/forum/topic/<%= topic.id %>/pin" method="POST">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
         <button class="btn btn-outline" type="submit"><i class="fas fa-thumbtack"></i> <%= topic.is_pinned ? 'Открепить' : 'Закрепить' %></button>
       </form>
       <form action="/admin/forum/topic/<%= topic.id %>/lock" method="POST">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
         <button class="btn btn-outline" type="submit"><i class="fas fa-lock"></i> <%= topic.is_locked ? 'Открыть' : 'Закрыть' %></button>
       </form>
     </div>
@@ -42,6 +44,7 @@
             <div class="content-preview"><%= postPreview.text %></div>
 
             <form action="/admin/forum/post/<%= post.id %>/delete" method="POST" class="reject-form-inline delete-post-form">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
               <input
                 type="text"
                 name="reason"

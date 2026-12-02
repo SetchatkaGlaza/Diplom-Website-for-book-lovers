@@ -67,6 +67,7 @@
       
       <!-- Форма обращения -->
       <form action="/forum/post-moderation/<%= moderationCase.id %>/appeal" method="POST" class="appeal-form">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
         <div class="form-section">
           <div class="section-header">
             <i class="fas fa-pen-fancy"></i>

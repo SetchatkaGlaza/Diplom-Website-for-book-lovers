@@ -58,6 +58,7 @@
             </a>
             
             <form action="/reviews/<%= review.id %>?_method=DELETE" method="POST" class="delete-form">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
               <button type="submit" class="btn-delete" onclick="return confirm('Удалить рецензию?')">
                 <i class="fas fa-trash"></i>
                 <span>Удалить</span>

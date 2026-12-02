@@ -10,6 +10,7 @@
   <div class="add-genre-card">
     <h3><i class="fas fa-plus-circle"></i> Добавить новый жанр</h3>
     <form action="/admin/genres/add" method="POST" class="add-genre-form">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
       <div class="form-group">
         <input type="text" name="name" placeholder="Введите название жанра..." required minlength="2">
         <button type="submit" class="btn btn-primary">
@@ -32,6 +33,7 @@
               </button>
               <% if (genre.booksCount === 0) { %>
                 <form action="/admin/genres/<%= genre.id %>?_method=DELETE" method="POST" class="inline-form">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
                   <button type="submit" class="genre-action-btn delete" onclick="return confirm('Удалить жанр?')" title="Удалить">
                     <i class="fas fa-trash"></i>
                   </button>
@@ -49,6 +51,7 @@
             <!-- Форма редактирования (скрыта по умолчанию) -->
             <div class="genre-edit-form" id="edit-form-<%= genre.id %>" style="display: none;">
               <form action="/admin/genres/<%= genre.id %>/edit" method="POST" class="edit-genre-form">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
                 <input type="text" name="name" value="<%= genre.name %>" required minlength="2" autocomplete="off">
                 <div class="edit-actions">
                   <button type="submit" class="btn-icon success" title="Сохранить">
@@ -65,6 +68,7 @@
           <% const replacementGenres = genres.filter(item => item.id !== genre.id); %>
             <% if (genre.booksCount > 0) { %>
               <form action="/admin/genres/<%= genre.id %>?_method=DELETE" method="POST" class="genre-transfer-form" data-genre-name="<%= genre.name %>" data-books-count="<%= genre.booksCount %>">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
                 <label for="replacement-genre-<%= genre.id %>">
                   Перед удалением перенести книги в:
                 </label>

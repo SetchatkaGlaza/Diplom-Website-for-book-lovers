@@ -36,6 +36,7 @@
 
       <% if (item.status === 'pending') { %>
         <form action="/admin/email-change-requests/<%= item.id %>/resolve" method="POST" class="resolve-form">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
           <div class="form-group">
             <label for="note-<%= item.id %>">Комментарий (необязательно)</label>
             <textarea id="note-<%= item.id %>" name="admin_note" rows="4" maxlength="1000" placeholder="Укажите причину решения"></textarea>

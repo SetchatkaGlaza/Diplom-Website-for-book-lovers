@@ -466,18 +466,29 @@ exports.getMyBooks = async (req, res) => {
   }
 };
 
+const ALLOWED_BOOK_STATUSES = ['read', 'want_to_read', 'reading'];
+
 exports.updateBookStatus = async (req, res) => {
   try {
     const userId = req.session.user.id;
     const { book_id, status } = req.body;
 
-    const book = await Book.findByPk(book_id);
+    if (!ALLOWED_BOOK_STATUSES.includes(status)) {
+      return res.status(400).json({ error: 'Некорректный статус книги' });
+    }
+
+    const bookId = Number(book_id);
+    if (!Number.isInteger(bookId) || bookId <= 0) {
+      return res.status(400).json({ error: 'Некорректный идентификатор книги' });
+    }
+
+    const book = await Book.findByPk(bookId);
     if (!book) {
       return res.status(404).json({ error: 'Книга не найдена' });
     }
 
     const userBook = await UserBook.findOne({
-      where: { user_id: userId, book_id }
+      where: { user_id: userId, book_id: bookId }
     });
 
     if (userBook) {
@@ -485,7 +496,7 @@ exports.updateBookStatus = async (req, res) => {
     } else {
       await UserBook.create({
         user_id: userId,
-        book_id,
+        book_id: bookId,
         status
       });
     }

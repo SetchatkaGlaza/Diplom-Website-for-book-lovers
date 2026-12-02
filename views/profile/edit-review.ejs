@@ -20,6 +20,7 @@
   <% } %>
   
   <form action="/profile/reviews/<%= review.id %>/edit" method="POST" class="edit-review-form">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
     <div class="form-group">
       <label>Ваша оценка</label>
       <div class="rating-input">

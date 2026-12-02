@@ -12,6 +12,7 @@
   <section class="admin-card">
     <h2>Создать категорию</h2>
     <form action="/admin/forum/categories" method="POST" class="category-form">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
       <div class="form-row">
         <div class="form-group">
           <label for="name">Название</label>
@@ -73,6 +74,7 @@
                     </button>
                     <% if (!category.topicsCount) { %>
                       <form action="/admin/forum/categories/<%= category.id %>?_method=DELETE" method="POST" class="inline-form">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
                         <button class="action-btn delete" type="submit" onclick="return confirm('Удалить категорию без тем?')">
                           <i class="fas fa-trash"></i>
                         </button>
@@ -95,6 +97,7 @@
   <div class="modal-content">
     <h2>Редактировать категорию</h2>
     <form id="editCategoryForm" method="POST" class="category-form">
+        <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
       <div class="form-row">
         <div class="form-group">
           <label for="edit-name">Название</label>

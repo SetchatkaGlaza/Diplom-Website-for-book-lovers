@@ -101,7 +101,7 @@
 <script>
   async function markAsRead(id) {
     try {
-      const response = await fetch(`/notifications/${id}/read`, { method: 'POST', headers: { 'Content-Type': 'application/json' } });
+      const response = await fetch(`/notifications/${id}/read`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content } });
       if (response.ok) location.reload();
     } catch (error) {
       console.error('Ошибка:', error);
@@ -111,7 +111,7 @@
   async function deleteNotification(id) {
     if (!confirm('Удалить уведомление?')) return;
     try {
-      const response = await fetch(`/notifications/${id}`, { method: 'DELETE' });
+      const response = await fetch(`/notifications/${id}`, { method: 'DELETE', headers: { 'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content } });
       if (response.ok) location.reload();
     } catch (error) {
       console.error('Ошибка:', error);
@@ -157,7 +157,7 @@
 
   document.getElementById('markAllReadBtn')?.addEventListener('click', async () => {
     try {
-      const response = await fetch('/notifications/mark-all-read', { method: 'POST' });
+      const response = await fetch('/notifications/mark-all-read', { method: 'POST', headers: { 'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content } });
       if (response.ok) location.reload();
     } catch (error) {
       console.error('Ошибка:', error);

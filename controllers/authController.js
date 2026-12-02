@@ -41,12 +41,13 @@ function persistLoginSession(req, user) {
   });
 }
 
-function renderLogin(res, { errors = [], email = '', showCaptcha = false } = {}) {
+function renderLogin(res, { errors = [], email = '', showCaptcha = false, blocked = false } = {}) {
   return res.render('auth/login', {
     title: 'Вход',
     showCaptcha,
     errors,
     email,
+    blocked,
     layout: 'layouts/main'
   });
 }
@@ -157,7 +158,7 @@ exports.getLogin = async (req, res) => {
   }
   
   const showCaptcha = req.session.showCaptcha === true;
-  return renderLogin(res, { showCaptcha });
+  return renderLogin(res, { showCaptcha, blocked: req.query.blocked === '1' });
 };
 
 exports.postLogin = async (req, res) => {
